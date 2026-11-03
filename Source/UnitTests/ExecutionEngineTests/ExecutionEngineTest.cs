@@ -26,6 +26,35 @@ public class FakeDescription : ProofObligationDescription
 public class ExecutionEngineTest {
 
   [Test]
+  public void SolverAnswersWhileTheThreadPoolIsStarved()
+  {
+    // Only reading the answers of the solver could need the thread pool: the engine runs on its scheduler's own
+    // threads, as it does on the command line.
+    var options = CommandLineOptions.FromArguments(TextWriter.Null);
+    using var engine = ExecutionEngine.CreateWithoutSharedCache(options);
+    Assert.AreEqual(0, Parser.Parse("procedure P(x: int) { assert x == x; }", "fakeFilename", out var program));
+
+    ThreadPool.GetMinThreads(out var minWorkers, out _);
+    ThreadPool.GetMaxThreads(out var maxWorkers, out var maxCompletionPorts);
+    // Not disposed: the pool may start some of the blocking work items only after the test is done.
+    var unblock = new ManualResetEventSlim();
+    // Capped at its minimum, the pool has no thread for anything queued after these work items until they end.
+    Assert.IsTrue(ThreadPool.SetMaxThreads(minWorkers, maxCompletionPorts));
+    try {
+      for (int i = 0; i < minWorkers; i++) {
+        ThreadPool.UnsafeQueueUserWorkItem(_ => unblock.Wait(), null);
+      }
+      var verified = engine.LargeThreadTaskFactory
+        .StartNew(() => engine.ProcessProgram(TextWriter.Null, program, "fakeFilename")).Unwrap();
+      Assert.IsTrue(verified.Wait(TimeSpan.FromSeconds(5)));
+      Assert.IsTrue(verified.Result);
+    } finally {
+      ThreadPool.SetMaxThreads(maxWorkers, maxCompletionPorts);
+      unblock.Set();
+    }
+  }
+
+  [Test]
   public async Task DisposeCleansUpThreads()
   {
     var options = new CommandLineOptions(TextWriter.Null, new ConsolePrinter());
