@@ -114,7 +114,7 @@ namespace Microsoft.Boogie.SMTLib
 
         if (Process != null)
         {
-          await Process.PingPong(); // flush any errors
+          await Process.PingPong(cancellationToken); // flush any errors
           Process.NewProblem(descriptiveName);
         }
 
@@ -187,11 +187,12 @@ namespace Microsoft.Boogie.SMTLib
       NamedAssumes.UnionWith(baseline.NamedAssumes);
     }
 
-    public override async Task Reset(VCExpressionGenerator generator, VCExpr queryAxioms = null)
+    public override async Task Reset(VCExpressionGenerator generator, VCExpr queryAxioms = null,
+      CancellationToken cancellationToken = default)
     {
       gen = generator;
       SendThisVC("(reset)");
-      await RecoverIfProverCrashedAfterReset();
+      await RecoverIfProverCrashedAfterReset(cancellationToken);
       if (queryAxioms == null && 0 < common.Length)
       {
         var c = common.ToString();
@@ -205,9 +206,9 @@ namespace Microsoft.Boogie.SMTLib
       hasReset = true;
     }
 
-    private async Task RecoverIfProverCrashedAfterReset()
+    private async Task RecoverIfProverCrashedAfterReset(CancellationToken cancellationToken)
     {
-      if (await Process.GetExceptionIfProverDied() is not null)
+      if (await Process.GetExceptionIfProverDied(cancellationToken) is not null)
       {
         // We recover the process but don't issue the `(reset)` command that fails.
         SetupProcess();
@@ -270,7 +271,7 @@ namespace Microsoft.Boogie.SMTLib
           {
             if (usingUnsatCore)
             {
-              var resp = await SendVcRequest("(get-unsat-core)").WaitAsync(cancellationToken);
+              var resp = await SendVcRequest("(get-unsat-core)", cancellationToken);
               ReportCoveredElements(resp);
             }
           }
@@ -338,7 +339,7 @@ namespace Microsoft.Boogie.SMTLib
     }
 
     // TODO seems like there's a sort of empty line being returned that we can use to check that the solver is done, but this code doesn't use it.
-    private Task<SExpr> SendVcRequest(string s) {
+    private Task<SExpr> SendVcRequest(string s, CancellationToken cancellationToken = default) {
       s = Sanitize(s);
 
       if (currentLogFile != null)
@@ -347,7 +348,7 @@ namespace Microsoft.Boogie.SMTLib
         currentLogFile.Flush();
       }
 
-      return Process.SendRequest(s);
+      return Process.SendRequest(s, cancellationToken);
     }
 
     private T WrapInPushPop<T>(ref bool popLater, Func<T> action)
@@ -546,7 +547,7 @@ namespace Microsoft.Boogie.SMTLib
         return null;
       }
 
-      var resp = await SendVcRequest("(get-model)").WaitAsync(cancellationToken);
+      var resp = await SendVcRequest("(get-model)", cancellationToken);
       return resp != null ? ParseErrorModel(resp) : null;
     }
 
@@ -555,7 +556,7 @@ namespace Microsoft.Boogie.SMTLib
       var result = SolverOutcome.Undetermined;
       var wasUnknown = false;
 
-      var checkSatResponse = await SendVcRequest("(check-sat)").WaitAsync(cancellationToken);
+      var checkSatResponse = await SendVcRequest("(check-sat)", cancellationToken);
       if (checkSatResponse != null)
       {
         result = ParseOutcome(checkSatResponse, out wasUnknown);
@@ -563,7 +564,7 @@ namespace Microsoft.Boogie.SMTLib
 
       if (wasUnknown)
       {
-        var getInfoResponse = await SendVcRequest("(get-info :reason-unknown)").WaitAsync(cancellationToken);
+        var getInfoResponse = await SendVcRequest("(get-info :reason-unknown)", cancellationToken);
         if (getInfoResponse != null)
         {
           result = ParseReasonUnknown(getInfoResponse, result);
@@ -574,7 +575,7 @@ namespace Microsoft.Boogie.SMTLib
       }
 
       if (options.Solver == SolverKind.Z3) {
-        resourceCount = ParseRCount(await SendVcRequest($"(get-info :{Z3.RlimitOption})"));
+        resourceCount = ParseRCount(await SendVcRequest($"(get-info :{Z3.RlimitOption})", cancellationToken));
         // Sometimes Z3 doesn't tell us that it ran out of resources
         if (result != SolverOutcome.Valid && resourceCount > options.ResourceLimit && options.ResourceLimit > 0) {
           result = SolverOutcome.OutOfResource;
@@ -769,7 +770,7 @@ namespace Microsoft.Boogie.SMTLib
         }
 
         Contract.Assert(usingUnsatCore, "SMTLib prover not setup for computing unsat cores");
-        var resp = await SendVcRequest("(get-unsat-core)").WaitAsync(cancellationToken);
+        var resp = await SendVcRequest("(get-unsat-core)", cancellationToken);
         var unsatCore = new List<int>();
         if (resp is not null && resp.Name != "")
         {
@@ -865,7 +866,7 @@ namespace Microsoft.Boogie.SMTLib
         {
           foreach (var relaxVar in relaxVars)
           {
-            var resp = await SendVcRequest($"(get-value ({relaxVar}))").WaitAsync(cancellationToken);
+            var resp = await SendVcRequest($"(get-value ({relaxVar}))", cancellationToken);
             if (resp == null)
             {
               break;
