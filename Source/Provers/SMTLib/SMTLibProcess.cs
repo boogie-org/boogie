@@ -97,7 +97,7 @@ namespace Microsoft.Boogie.SMTLib
       }
       catch (IOException)
       {
-        // Only a pipe that Send broke throws here, and Send has ended the parser's input.
+        // Only a pipe that Send broke throws here, and Send has ended the parser's input or left that to the reader.
       }
 
       toProver = null;
@@ -141,7 +141,12 @@ namespace Microsoft.Boogie.SMTLib
       catch (IOException)
       {
         // A write may follow the solver's answer, so leave it to the next read to report that the solver is gone.
-        sexpParser.EndInput();
+        // The parser's input of a solver that has exited ends by itself after the last line it wrote, such as z3's
+        // `timeout`, which may not have arrived yet; the write can fail before the exit shows, hence the wait.
+        if (!solver.WaitForExit(100))
+        {
+          sexpParser.EndInput();
+        }
         // GetProverResponse's flush would throw on the broken pipe again.
         toProver = TextWriter.Null;
       }
