@@ -337,9 +337,11 @@ Boogie program verifier finished with 0 verified, 1 error
 
     var result = Parser.Parse("procedure Foo(x: int) { assert true; }", "fakeFilename1", out var program);
     Assert.AreEqual(0, result);
-    var success = await engine.ProcessProgram(TextWriter.Null, program, "fakeFilename1",
+    var writer = new StringWriter();
+    var success = await engine.ProcessProgram(writer, program, "fakeFilename1",
       cancellationToken: cancellationSource.Token);
     Assert.IsFalse(success);
+    Assert.AreEqual("Cancelled: verification did not finish." + Environment.NewLine, writer.ToString());
   }
 
   [Test]
@@ -359,8 +361,10 @@ Boogie program verifier finished with 0 verified, 1 error
     }
     var files = new List<string> { Path.Combine(directory, "first.bpl"), Path.Combine(directory, "second.bpl") };
 
-    var success = await engine.ProcessFiles(TextWriter.Null, files, cancellationToken: cancellationSource.Token);
+    var writer = new StringWriter();
+    var success = await engine.ProcessFiles(writer, files, cancellationToken: cancellationSource.Token);
     Assert.IsFalse(success);
+    Assert.AreEqual("Cancelled: verification did not finish." + Environment.NewLine, writer.ToString());
   }
 
   [Test]

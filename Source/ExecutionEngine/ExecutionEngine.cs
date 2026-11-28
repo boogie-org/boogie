@@ -201,7 +201,9 @@ namespace Microsoft.Boogie
           Options.Printer.WriteTrailer(output, stats);
           return true;
         case PipelineOutcome.FatalError:
+          return false;
         case PipelineOutcome.Cancelled:
+          Options.Printer.ErrorWriteLine(output, "Cancelled: verification did not finish.");
           return false;
         default:
           Debug.Assert(false, "Unreachable code");
