@@ -206,9 +206,6 @@ namespace Microsoft.Boogie.SMTLib
         IndicateEndOfInput();
         foreach (var request in requests) {
           var response = await GetProverResponse();
-          if (response is { Name: "timeout" }) {
-            throw new TimeoutException();
-          }
           result.Add(response);
         }
 
@@ -262,6 +259,9 @@ namespace Microsoft.Boogie.SMTLib
             HandleError(resp.ToString());
             return null;
           }
+        } else if (resp.Name == "timeout") {
+          // z3 prints this and exits when its -T limit runs out.
+          throw new ProverHardTimeoutException();
         } else if (resp.Name == "progress") {
           if (Inspector != null) {
             var sb = new StringBuilder();
