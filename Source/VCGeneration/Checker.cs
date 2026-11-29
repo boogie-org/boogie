@@ -344,6 +344,7 @@ namespace Microsoft.Boogie
       outputExn = null;
       this.handler = handler;
 
+      await Task.Yield();
       await thmProver.Reset(gen, queryAxioms);
       SetTimeout(timeout);
       SetRlimit(rlimit);
