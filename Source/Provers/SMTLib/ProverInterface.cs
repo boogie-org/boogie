@@ -316,12 +316,16 @@ public class UnexpectedProverOutputException : ProverException
 
 public class ProverDiedException : UnexpectedProverOutputException
 {
-  public ProverDiedException()
-    : base("Prover died with no further output, perhaps it ran out of memory or was killed.")
+  public ProverDiedException(string message)
+    : base(message)
   {
   }
 }
 
 public class ProverHardTimeoutException : ProverDiedException
 {
+  public ProverHardTimeoutException()
+    : base("Prover reached its hard time limit.")
+  {
+  }
 }
