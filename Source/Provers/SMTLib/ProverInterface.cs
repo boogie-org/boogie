@@ -321,3 +321,7 @@ public class ProverDiedException : UnexpectedProverOutputException
   {
   }
 }
+
+public class ProverHardTimeoutException : ProverDiedException
+{
+}

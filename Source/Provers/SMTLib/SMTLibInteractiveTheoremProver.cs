@@ -130,6 +130,12 @@ namespace Microsoft.Boogie.SMTLib
 
         return result;
       }
+      catch (ProverHardTimeoutException)
+      {
+        currentErrorHandler.OnResourceExceeded("hard solver timeout");
+        resourceCount = -1;
+        return SolverOutcome.TimeOut;
+      }
       finally
       {
         currentErrorHandler = null;
@@ -312,6 +318,11 @@ namespace Microsoft.Boogie.SMTLib
           {
             break;
           }
+        }
+        catch (ProverHardTimeoutException) when (errorsDiscovered > 1)
+        {
+          // Keeps the errors found before the limit ran out.
+          break;
         }
         finally
         {

@@ -156,7 +156,7 @@ namespace Microsoft.Boogie.SMTLib
         try {
           responses = await SendRequestsAndClose(requests, cancellationToken);
         }
-        catch (TimeoutException) {
+        catch (ProverHardTimeoutException) {
           currentErrorHandler.OnResourceExceeded("hard solver timeout");
           resourceCount = -1;
           return SolverOutcome.TimeOut;
