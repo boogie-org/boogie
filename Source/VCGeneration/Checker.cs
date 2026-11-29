@@ -79,7 +79,8 @@ namespace Microsoft.Boogie
 
       status = CheckerStatus.Idle;
       try {
-        await thmProver.GoBackToIdle().WaitAsync(TimeSpan.FromMilliseconds(100));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        await thmProver.GoBackToIdle(timeout.Token);
         Pool.AddChecker(this);
       }
       catch(Exception) {
@@ -396,7 +397,7 @@ namespace Microsoft.Boogie
       }
     }
 
-    public override Task GoBackToIdle()
+    public override Task GoBackToIdle(CancellationToken cancellationToken = default)
     {
       throw new NotImplementedException();
     }
