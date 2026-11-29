@@ -26,8 +26,21 @@ namespace Microsoft.Boogie.SMTLib
     protected internal abstract ScopedNamer Namer { get; }
     protected TypeDeclCollector DeclCollector;
 
-    protected bool HadErrors { get; set; }
-    
+    private bool hadErrors;
+
+    /// <summary>
+    /// Whether the solver reported errors, counting those it wrote that have not been handled yet.
+    /// </summary>
+    protected bool HadErrors
+    {
+      get
+      {
+        Process?.HandlePendingErrors();
+        return hadErrors;
+      }
+      set => hadErrors = value;
+    }
+
     protected StringBuilder common = new();
     protected string CachedCommon = null;
     protected TextWriter currentLogFile;
