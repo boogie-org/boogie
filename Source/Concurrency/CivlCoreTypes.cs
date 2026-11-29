@@ -78,11 +78,11 @@ namespace Microsoft.Boogie
       return TransitionRelationComputation.Refinement(civlTypeChecker, Impl, frame);
     }
 
-    public IEnumerable<AssertCmd> Preconditions(int layerNum, Substitution subst)
+    public IEnumerable<AssertCmd> Preconditions(int layerNum, Substitution subst, bool includeFreePreconditions)
     {
       var errorMessage = $"this precondition of {Name} could not be proved";
       var cmds = new List<AssertCmd>();
-      ActionDecl.Requires.Where(req => req.Layers.Contains(layerNum)).ForEach(req =>
+      ActionDecl.Requires.Where(req => req.Layers.Contains(layerNum)).Where(req => includeFreePreconditions || !req.Free).ForEach(req =>
       {
         cmds.Add(CmdHelper.AssertCmd(req.tok, Substituter.Apply(subst, req.Condition), errorMessage));
       });
@@ -94,7 +94,7 @@ namespace Microsoft.Boogie
           Substitution callFormalsToActuals = Substituter.SubstitutionFromDictionary(yieldInvariant.InParams
               .Zip(callCmd.Ins)
               .ToDictionary(x => x.Item1, x => x.Item2));
-          yieldInvariant.Preserves.Where(req => !req.Free).ForEach(req =>
+          yieldInvariant.Preserves.Where(req => includeFreePreconditions || !req.Free).ForEach(req =>
             cmds.Add(CmdHelper.AssertCmd(req.tok,
                   Substituter.Apply(subst, Substituter.Apply(callFormalsToActuals, req.Condition)), errorMessage)));
         }
