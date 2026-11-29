@@ -897,10 +897,9 @@ namespace Microsoft.Boogie.SMTLib
               break;
             }
           }
-
-          Pop();
         }
 
+        Pop();
         Pop();
         return (outcome, unsatisfiedSoftAssumptions);
       }
