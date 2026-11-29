@@ -17,6 +17,7 @@ namespace Microsoft.Boogie.SMTLib
     // Used to synchronise between requests into this class.
     private readonly SemaphoreSlim asyncLock = new(1);
     private TextWriter toProver;
+    private bool writeFailed;
     private readonly int smtProcessId;
     private static int smtProcessIdSeq = 0;
     private ConsoleCancelEventHandler cancelEvent;
@@ -140,6 +141,7 @@ namespace Microsoft.Boogie.SMTLib
       }
       catch (IOException)
       {
+        writeFailed = true;
         // A write may follow the solver's answer, so leave it to the next read to report that the solver is gone.
         // The parser's input of a solver that has exited ends by itself after the last line it wrote, such as z3's
         // `timeout`, which may not have arrived yet; the write can fail before the exit shows, hence the wait.
@@ -234,7 +236,9 @@ namespace Microsoft.Boogie.SMTLib
         Contract.Assert(exprs.Count <= 1);
         if (exprs.Count == 0) {
           if (sexpParser.EndOfInput) {
-            throw new ProverDiedException();
+            // The output can end before the exit shows.
+            throw new ProverDiedException(solver.WaitForExit(100) ? $"Prover exited with code {solver.ExitCode}."
+              : writeFailed ? "Prover closed its input." : "Prover closed its output.");
           }
           return null;
         }
