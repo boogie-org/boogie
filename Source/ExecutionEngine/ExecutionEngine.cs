@@ -608,7 +608,12 @@ namespace Microsoft.Boogie
 
       if (Options.ContractInfer)
       {
-        return await RunHoudini(program, stats, er, cancellationToken);
+        try {
+          return await RunHoudini(program, stats, er, cancellationToken);
+        } catch (ProverException e) {
+          Options.Printer.ErrorWriteLine(output, "Fatal Error: ProverException: {0}", e.Message);
+          return PipelineOutcome.FatalError;
+        }
       }
       var stablePrioritizedImpls = GetPrioritizedImplementations(program);
 
