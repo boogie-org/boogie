@@ -130,6 +130,21 @@ namespace VC
         TotalProverElapsedTime += checker.ProverRunTime;
         await checker.GoBackToIdle();
       }
+      // StartCheck stops waiting for a check that does not begin within its time limit, and that is the limit
+      // running out rather than anything exceptional. Reported like a timeout the solver itself returns, so
+      // keep-going splitting treats it the same; the outcome cannot come from ProcessResult, because there is no
+      // output to read from a check that never finished.
+      catch (TimeoutException)
+      {
+        lock (this)
+        {
+          vcOutcome = MergeOutcomes(vcOutcome, SolverOutcome.TimeOut);
+        }
+
+        checker.Close();
+        checker.Pool.CheckerDied();
+        proverFailed = true;
+      }
       catch
       {
         checker.Close();
