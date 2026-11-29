@@ -23,6 +23,10 @@ public abstract class SMTLibSolver
 
   public abstract void AddErrorHandler(Action<string> handler);
 
+  internal virtual void HandlePendingErrors()
+  {
+  }
+
   public static bool IsPong(SExpr response)
   {
     return response is { Name: ":name" };
