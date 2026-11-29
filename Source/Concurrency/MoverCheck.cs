@@ -74,13 +74,13 @@ namespace Microsoft.Boogie
             leftMover.ActionDecl.InParams.Zip(leftMover.SecondImpl.InParams.Select(x => (Expr)Expr.Ident(x))).ToDictionary(x => x.Item1, x => x.Item2));
         var moverCheckContext1 = new MoverCheckContext
         {
-          extraAssumptions = leftMover.Preconditions(layer, subst1).Select(assertCmd => assertCmd.Expr),
+          extraAssumptions = leftMover.Preconditions(layer, subst1, true).Select(assertCmd => assertCmd.Expr),
         };
         var subst2 = Substituter.SubstitutionFromDictionary(
             leftMover.ActionDecl.InParams.Zip(leftMover.FirstImpl.InParams.Select(x => (Expr)Expr.Ident(x))).ToDictionary(x => x.Item1, x => x.Item2));
         var moverCheckContext2 = new MoverCheckContext
         {
-          extraAssumptions = leftMover.Preconditions(layer, subst2).Select(assertCmd => assertCmd.Expr),
+          extraAssumptions = leftMover.Preconditions(layer, subst2, true).Select(assertCmd => assertCmd.Expr),
         };
         moverChecking.CreateCommutativityChecker(action, leftMover, moverCheckContext1);
         moverChecking.CreateGatePreservationChecker(leftMover, action, moverCheckContext2);
@@ -100,7 +100,7 @@ namespace Microsoft.Boogie
               leftMover.ActionDecl.InParams.Zip(leftMover.Impl.InParams.Select(x => (Expr)Expr.Ident(x))).ToDictionary(x => x.Item1, x => x.Item2));
           var moverCheckContext = new MoverCheckContext
           {
-            extraAssumptions = leftMover.Preconditions(layer, subst).Select(assertCmd => assertCmd.Expr),
+            extraAssumptions = leftMover.Preconditions(layer, subst, true).Select(assertCmd => assertCmd.Expr),
           };
           moverChecking.CreateNonblockingChecker(leftMover, moverCheckContext);
         }

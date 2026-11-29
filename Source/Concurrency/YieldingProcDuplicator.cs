@@ -553,7 +553,7 @@ namespace Microsoft.Boogie
         map[action.ActionDecl.InParams[i]] = callCmd.Ins[i];
       }
       Substitution subst = Substituter.SubstitutionFromDictionary(map);
-      newCmdSeq.AddRange(action.Preconditions(layerNum, subst));
+      newCmdSeq.AddRange(action.Preconditions(layerNum, subst, false));
     }
 
     private void InjectGate(Action action, CallCmd callCmd, bool makeAssert)
