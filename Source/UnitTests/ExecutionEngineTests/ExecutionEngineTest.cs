@@ -506,7 +506,7 @@ procedure Foo(x: int) {
   }
 
   [Test]
-  public async Task BatchCheckGivenUpOnBeforeItStartsStartsNoSolver() {
+  public async Task BatchCheckGivenUpOnWhileQueuedStartsNoSolver() {
     var options = CommandLineOptions.FromArguments(TextWriter.Null, "/proverOpt:BATCH_MODE=true");
     options.TimeLimit = 1;
     var started = 0;
@@ -524,10 +524,11 @@ procedure Foo(x: int) {
     try {
       await task.TryRun()!.ToTask();
     } catch (TimeoutException) {
+      // Whether the time out fails the run or is reported doesn't matter here.
     }
     var startedBeforeTheCheck = started;
     busy.Release();
-    // The abandoned check gets the thread, and twice the engine's queue runs past it.
+    // Two empty tasks queued behind the abandoned check, so it has gone as far as it can, even if it yields once.
     await engine.LargeThreadTaskFactory.StartNew(() => { });
     await engine.LargeThreadTaskFactory.StartNew(() => { });
     Assert.AreEqual(startedBeforeTheCheck, started);
