@@ -340,7 +340,23 @@ namespace Microsoft.Boogie.SMTLib
     /// </summary>
     private void ReadLines(StreamReader stream, Action<string> handleLine, string streamName, Action handleEnd = null)
     {
-      new Thread(() =>
+      new Thread(() => ReadLinesUntilTheEnd(stream, handleLine, handleEnd))
+      {
+        IsBackground = true,
+        Name = $"SMT-{streamName}-{smtProcessId} reader"
+      }.Start();
+    }
+
+    /// <summary>
+    /// handleEnd runs however this ends, because it is what tells a waiting read that nothing more is coming.
+    /// Leaving it unreached would not lose a line; it would leave every later read waiting for one forever,
+    /// which no time limit cuts short. So a handleLine that throws ends the reader rather than the process: for
+    /// stdout that reports a solver which stopped talking, what it has become, instead of taking the run down
+    /// from a thread nothing can catch it on.
+    /// </summary>
+    public static void ReadLinesUntilTheEnd(TextReader stream, Action<string> handleLine, Action handleEnd)
+    {
+      try
       {
         while (true)
         {
@@ -361,13 +377,11 @@ namespace Microsoft.Boogie.SMTLib
 
           handleLine(line);
         }
-
-        handleEnd?.Invoke();
-      })
+      }
+      finally
       {
-        IsBackground = true,
-        Name = $"SMT-{streamName}-{smtProcessId} reader"
-      }.Start();
+        handleEnd?.Invoke();
+      }
     }
 
     void SolverOutputReceived(string line)
