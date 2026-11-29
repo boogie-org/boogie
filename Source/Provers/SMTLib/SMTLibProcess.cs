@@ -61,7 +61,8 @@ namespace Microsoft.Boogie.SMTLib
         solver.Start();
         toProver = solver.StandardInput;
         ReadLines(solver.StandardOutput, SolverOutputReceived, "OUT", sexpParser.EndInput);
-        ReadLines(solver.StandardError, SolverErrorReceived, "ERR");
+        sexpParser.ErrorLine += SolverErrorReceived;
+        ReadLines(solver.StandardError, sexpParser.AddErrorLine, "ERR");
       }
       catch (System.ComponentModel.Win32Exception e)
       {
@@ -319,6 +320,11 @@ namespace Microsoft.Boogie.SMTLib
     {
       ErrorHandler += handler;
       sexpParser.ErrorHandler += HandleError;
+    }
+
+    internal override void HandlePendingErrors()
+    {
+      sexpParser.HandleErrorLines();
     }
 
     #region handling input from the prover
