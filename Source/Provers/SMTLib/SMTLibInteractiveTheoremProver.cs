@@ -32,13 +32,13 @@ namespace Microsoft.Boogie.SMTLib
 
     protected internal override ScopedNamer Namer => finalNamer ?? (commonNamer ??= GetNamer(libOptions, options));
 
-    public override Task GoBackToIdle()
+    public override Task GoBackToIdle(CancellationToken cancellationToken = default)
     {
       if (Process == null) {
         processNeedsRestart = true;
         return Task.CompletedTask;
       }
-      return Process.PingPong();
+      return Process.PingPong(cancellationToken);
     }
 
     private void PossiblyRestart()

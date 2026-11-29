@@ -51,7 +51,7 @@ namespace Microsoft.Boogie.SMTLib
       }
     }
 
-    public override Task GoBackToIdle()
+    public override Task GoBackToIdle(CancellationToken cancellationToken = default)
     {
       return Task.CompletedTask;
     }
