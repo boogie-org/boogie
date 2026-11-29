@@ -8,7 +8,6 @@ namespace Microsoft.Boogie
   {
     private class MoverCheckContext
     {
-      public int layer;
       public IEnumerable<Expr> extraAssumptions;
       public HashSet<Variable> UsedGlobalVars()
       {
@@ -26,11 +25,6 @@ namespace Microsoft.Boogie
     HashSet<Tuple<Action, Action>> failurePreservationCheckerCache;
     HashSet<Action> nonblockingCheckerCache;
 
-    Dictionary<int, HashSet<Tuple<Action, Action>>> perLayerCommutativityCheckerCache;
-    Dictionary<int, HashSet<Tuple<Action, Action>>> perLayerGatePreservationCheckerCache;
-    Dictionary<int, HashSet<Tuple<Action, Action>>> perLayerFailurePreservationCheckerCache;
-    Dictionary<int, HashSet<Action>> perLayerNonblockingCheckerCache;
-
     private MoverCheck(CivlTypeChecker civlTypeChecker, List<Declaration> decls)
     {
       this.civlTypeChecker = civlTypeChecker;
@@ -39,10 +33,6 @@ namespace Microsoft.Boogie
       this.gatePreservationCheckerCache = new HashSet<Tuple<Action, Action>>();
       this.failurePreservationCheckerCache = new HashSet<Tuple<Action, Action>>();
       this.nonblockingCheckerCache = new HashSet<Action>();
-      this.perLayerCommutativityCheckerCache = new Dictionary<int, HashSet<Tuple<Action, Action>>>();
-      this.perLayerGatePreservationCheckerCache = new Dictionary<int, HashSet<Tuple<Action, Action>>>();
-      this.perLayerFailurePreservationCheckerCache = new Dictionary<int, HashSet<Tuple<Action, Action>>>();
-      this.perLayerNonblockingCheckerCache = new Dictionary<int, HashSet<Action>>();
     }
 
     private ConcurrencyOptions Options => civlTypeChecker.Options;
@@ -84,14 +74,12 @@ namespace Microsoft.Boogie
             leftMover.ActionDecl.InParams.Zip(leftMover.SecondImpl.InParams.Select(x => (Expr)Expr.Ident(x))).ToDictionary(x => x.Item1, x => x.Item2));
         var moverCheckContext1 = new MoverCheckContext
         {
-          layer = layer,
           extraAssumptions = leftMover.Preconditions(layer, subst1).Select(assertCmd => assertCmd.Expr),
         };
         var subst2 = Substituter.SubstitutionFromDictionary(
             leftMover.ActionDecl.InParams.Zip(leftMover.FirstImpl.InParams.Select(x => (Expr)Expr.Ident(x))).ToDictionary(x => x.Item1, x => x.Item2));
         var moverCheckContext2 = new MoverCheckContext
         {
-          layer = layer,
           extraAssumptions = leftMover.Preconditions(layer, subst2).Select(assertCmd => assertCmd.Expr),
         };
         moverChecking.CreateCommutativityChecker(action, leftMover, moverCheckContext1);
@@ -112,7 +100,6 @@ namespace Microsoft.Boogie
               leftMover.ActionDecl.InParams.Zip(leftMover.Impl.InParams.Select(x => (Expr)Expr.Ident(x))).ToDictionary(x => x.Item1, x => x.Item2));
           var moverCheckContext = new MoverCheckContext
           {
-            layer = layer,
             extraAssumptions = leftMover.Preconditions(layer, subst).Select(assertCmd => assertCmd.Expr),
           };
           moverChecking.CreateNonblockingChecker(leftMover, moverCheckContext);
@@ -177,19 +164,6 @@ namespace Microsoft.Boogie
         return;
       }
 
-      if (moverCheckContext != null)
-      {
-        var layer = moverCheckContext.layer;
-        if (!perLayerCommutativityCheckerCache.ContainsKey(layer))
-        {
-          perLayerCommutativityCheckerCache[layer] = new HashSet<Tuple<Action, Action>>();
-        }
-        if (!perLayerCommutativityCheckerCache[layer].Add(Tuple.Create(first, second)))
-        {
-          return;
-        }
-      }
-
       string checkerName = $"CommutativityChecker_{first.Name}_{second.Name}";
 
       HashSet<Variable> frame = new HashSet<Variable>();
@@ -210,7 +184,6 @@ namespace Microsoft.Boogie
       requires.AddRange(first.FirstGate.Union(second.SecondGate).Select(assertCmd => RequiresHelper.Requires(assertCmd.Expr, assertCmd.Attributes)));
       if (moverCheckContext != null)
       {
-        checkerName = $"CommutativityChecker_{first.Name}_{second.Name}_{moverCheckContext.layer}";
         requires.AddRange(moverCheckContext.extraAssumptions.Select(expr => RequiresHelper.Requires(expr)));
       }
 
@@ -253,19 +226,6 @@ namespace Microsoft.Boogie
         return;
       }
 
-      if (moverCheckContext != null)
-      {
-        var layer = moverCheckContext.layer;
-        if (!perLayerGatePreservationCheckerCache.ContainsKey(layer))
-        {
-          perLayerGatePreservationCheckerCache[layer] = new HashSet<Tuple<Action, Action>>();
-        }
-        if (!perLayerGatePreservationCheckerCache[layer].Add(Tuple.Create(first, second)))
-        {
-          return;
-        }
-      }
-
       string checkerName = $"GatePreservationChecker_{first.Name}_{second.Name}";
 
       HashSet<Variable> frame = new HashSet<Variable>();
@@ -285,7 +245,6 @@ namespace Microsoft.Boogie
       requires.AddRange(first.FirstGate.Union(second.SecondGate).Select(assertCmd => RequiresHelper.Requires(assertCmd.Expr, assertCmd.Attributes)));
       if (moverCheckContext != null)
       {
-        checkerName = $"GatePreservationChecker_{first.Name}_{second.Name}_{moverCheckContext.layer}";
         requires.AddRange(moverCheckContext.extraAssumptions.Select(expr => RequiresHelper.Requires(expr)));
       }
 
@@ -318,19 +277,6 @@ namespace Microsoft.Boogie
         return;
       }
 
-      if (moverCheckContext != null)
-      {
-        var layer = moverCheckContext.layer;
-        if (!perLayerFailurePreservationCheckerCache.ContainsKey(layer))
-        {
-          perLayerFailurePreservationCheckerCache[layer] = new HashSet<Tuple<Action, Action>>();
-        }
-        if (!perLayerFailurePreservationCheckerCache[layer].Add(Tuple.Create(first, second)))
-        {
-          return;
-        }
-      }
-
       string checkerName = $"FailurePreservationChecker_{first.Name}_{second.Name}";
 
       HashSet<Variable> frame = new HashSet<Variable>();
@@ -352,7 +298,6 @@ namespace Microsoft.Boogie
       
       if (moverCheckContext != null)
       {
-        checkerName = $"FailurePreservationChecker_{first.Name}_{second.Name}_{moverCheckContext.layer}";
         requires.AddRange(moverCheckContext.extraAssumptions.Select(expr => RequiresHelper.Requires(expr)));
       }
 
@@ -385,19 +330,6 @@ namespace Microsoft.Boogie
         return;
       }
 
-      if (moverCheckContext != null)
-      {
-        var layer = moverCheckContext.layer;
-        if (!perLayerNonblockingCheckerCache.ContainsKey(layer))
-        {
-          perLayerNonblockingCheckerCache[layer] = new HashSet<Action>();
-        }
-        if (!perLayerNonblockingCheckerCache[layer].Add(action))
-        {
-          return;
-        }
-      }
-
       string checkerName = $"NonblockingChecker_{action.Name}";
 
       Implementation impl = action.Impl;
@@ -415,7 +347,6 @@ namespace Microsoft.Boogie
       requires.AddRange(action.Gate.Select(assertCmd => RequiresHelper.Requires(assertCmd.Expr, assertCmd.Attributes)));
       if (moverCheckContext != null)
       {
-        checkerName = $"NonblockingChecker_{action.Name}_{moverCheckContext.layer}";
         requires.AddRange(moverCheckContext.extraAssumptions.Select(expr => RequiresHelper.Requires(expr)));
       }
 
