@@ -339,7 +339,7 @@ namespace Microsoft.Boogie.SMTLib
     }
 
     // TODO seems like there's a sort of empty line being returned that we can use to check that the solver is done, but this code doesn't use it.
-    private Task<SExpr> SendVcRequest(string s, CancellationToken cancellationToken = default) {
+    private Task<SExpr> SendVcRequest(string s, CancellationToken cancellationToken) {
       s = Sanitize(s);
 
       if (currentLogFile != null)
@@ -588,7 +588,7 @@ namespace Microsoft.Boogie.SMTLib
     public override async Task<object> Evaluate(VCExpr expr)
     {
       string vcString = VCExpr2String(expr, 1);
-      var resp = await SendVcRequest($"(get-value ({vcString}))");
+      var resp = await SendVcRequest($"(get-value ({vcString}))", CancellationToken.None);
       if (resp == null)
       {
         throw new VCExprEvaluationException();
@@ -689,7 +689,7 @@ namespace Microsoft.Boogie.SMTLib
     public override async Task<List<string>> UnsatCore()
     {
       SendThisVC("(get-unsat-core)");
-      var resp = await SendVcRequest("(get-unsat-core)");
+      var resp = await SendVcRequest("(get-unsat-core)", CancellationToken.None);
       return ParseUnsatCore(resp.ToString());
     }
 
