@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Threading;
@@ -153,10 +154,15 @@ public abstract class ProverInterface
       }
     }
 
+    /// <summary>
+    /// The errors the solver reported during the check this handler is for. Those it writes to its error output
+    /// arrive on another thread than the check, hence the concurrent queue.
+    /// </summary>
+    public ConcurrentQueue<string> SolverErrors { get; } = new();
+
     public virtual void OnProverError(string message)
     {
-      // no-op by default.
-      //Errors are always printed to console by the prover
+      SolverErrors.Enqueue(message);
     }
 
     public virtual Absy Label2Absy(string label)
@@ -312,6 +318,11 @@ public class UnexpectedProverOutputException : ProverException
     : base(s)
   {
   }
+
+  /// <summary>
+  /// The errors the solver reported during the check that failed.
+  /// </summary>
+  public IReadOnlyList<string> SolverErrors { get; set; } = Array.Empty<string>();
 }
 
 public class ProverDiedException : UnexpectedProverOutputException

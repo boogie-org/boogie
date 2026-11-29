@@ -357,6 +357,8 @@ namespace Microsoft.Boogie
       ProverTask = Check(descriptiveName, vc, cancellationToken, queryAxioms);
     }
 
+    public IReadOnlyList<string> SolverErrors => handler.SolverErrors.ToList();
+
     public SolverOutcome ReadOutcome()
     {
       Contract.Requires(IsBusy);
@@ -367,6 +369,7 @@ namespace Microsoft.Boogie
 
       if (outputExn != null)
       {
+        outputExn.SolverErrors = SolverErrors;
         throw outputExn;
       }
 
