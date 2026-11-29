@@ -91,7 +91,15 @@ namespace Microsoft.Boogie.SMTLib
 
     private void IndicateEndOfInput()
     {
-      solver.StandardInput.Close();
+      try
+      {
+        solver.StandardInput.Close();
+      }
+      catch (IOException)
+      {
+        // Only a pipe that Send broke throws here, and Send has ended the parser's input.
+      }
+
       toProver = null;
     }
 
@@ -125,8 +133,18 @@ namespace Microsoft.Boogie.SMTLib
         Console.WriteLine("[SMT-INP-{0}] {1}", smtProcessId, log);
       }
 
-      toProver.WriteLine(cmd);
-      toProver.Flush();
+      try
+      {
+        toProver.WriteLine(cmd);
+        toProver.Flush();
+      }
+      catch (IOException)
+      {
+        // A write may follow the solver's answer, so leave it to the next read to report that the solver is gone.
+        sexpParser.EndInput();
+        // GetProverResponse's flush would throw on the broken pipe again.
+        toProver = TextWriter.Null;
+      }
     }
 
     public override async Task<SExpr> SendRequest(string request, CancellationToken cancellationToken = default) {
@@ -162,7 +180,7 @@ namespace Microsoft.Boogie.SMTLib
           var response = await GetProverResponse();
           if (response == null)
           {
-            throw new ProverDiedException();
+            continue;
           }
 
           if (IsPong(response))
