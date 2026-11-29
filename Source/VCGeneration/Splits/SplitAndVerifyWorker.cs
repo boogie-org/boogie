@@ -133,7 +133,7 @@ namespace VC
       catch
       {
         checker.Close();
-        checker.Pool.CheckerDied();
+        checker.Pool.ReleaseCheckerPoolSemaphore();
         throw;
       }
 

@@ -83,7 +83,7 @@ namespace Microsoft.Boogie
         Pool.AddChecker(this);
       }
       catch(Exception) {
-        Pool.CheckerDied();
+        Pool.ReleaseCheckerPoolSemaphore();
         Close();
       }
     }

@@ -72,7 +72,21 @@ namespace Microsoft.Boogie
 
       Helpers.ExtraTraceInformation(options, "Becoming sentient");
 
-      var success = executionEngine.ProcessFiles(Console.Out, fileList, cancellationToken: source.Token).Result;
+      ConsoleCancelEventHandler cancelKeyPress = (_, args) =>
+      {
+        args.Cancel = true;
+        source.Cancel();
+      };
+      Console.CancelKeyPress += cancelKeyPress;
+      bool success;
+      try
+      {
+        success = executionEngine.ProcessFiles(Console.Out, fileList, cancellationToken: source.Token).Result;
+      }
+      finally
+      {
+        Console.CancelKeyPress -= cancelKeyPress;
+      }
       if (options.XmlSink != null)
       {
         options.XmlSink.Close();
