@@ -1082,8 +1082,14 @@ namespace Microsoft.Boogie
       var houdiniStats = new Houdini.HoudiniSession.HoudiniStatistics();
       var outputWriter = Options.OutputWriter;
       var houdini = new Houdini.Houdini(outputWriter, Options, program, houdiniStats);
-      var outcome = await houdini.PerformHoudiniInference();
-      houdini.Close();
+      Houdini.HoudiniOutcome outcome;
+      try {
+        outcome = await houdini.PerformHoudiniInference(cancellationToken: cancellationToken);
+      } catch (OperationCanceledException) {
+        return PipelineOutcome.Cancelled;
+      } finally {
+        houdini.Close();
+      }
 
       if (Options.PrintAssignment)
       {
