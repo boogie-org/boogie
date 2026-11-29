@@ -26,8 +26,22 @@ namespace Microsoft.Boogie.SMTLib
     protected internal abstract ScopedNamer Namer { get; }
     protected TypeDeclCollector DeclCollector;
 
-    protected bool HadErrors { get; set; }
-    
+    private bool hadErrors;
+
+    /// <summary>
+    /// Whether the solver reported errors, handling any it wrote that nobody has handled yet. Batch mode asks before
+    /// it reads the solver's output at all, so nothing else would handle those.
+    /// </summary>
+    protected bool HadErrors
+    {
+      get
+      {
+        Process?.HandlePendingErrors();
+        return hadErrors;
+      }
+      set => hadErrors = value;
+    }
+
     protected StringBuilder common = new();
     protected string CachedCommon = null;
     protected TextWriter currentLogFile;
