@@ -410,10 +410,15 @@ namespace VC
       var worker = new SplitAndVerifyWorker(program, Options, this, run, callback,
         dataModelViewInfo, vcOutcome);
 
-      vcOutcome = await worker.WorkUntilDone(cancellationToken);
-      ResourceCount = worker.ResourceCount;
-
-      TotalProverElapsedTime = worker.TotalProverElapsedTime;
+      try
+      {
+        vcOutcome = await worker.WorkUntilDone(cancellationToken);
+      }
+      finally
+      {
+        ResourceCount = worker.ResourceCount;
+        TotalProverElapsedTime = worker.TotalProverElapsedTime;
+      }
       if (vcOutcome == VcOutcome.Correct && smokeTester != null)
       {
         await smokeTester.Test(run.OutputWriter);

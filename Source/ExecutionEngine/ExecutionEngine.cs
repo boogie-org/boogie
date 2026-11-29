@@ -1004,6 +1004,7 @@ namespace Microsoft.Boogie
       {
         var verificationResult = new ImplementationRunResult(impl, programId);
         var vcGen = new VerificationConditionGenerator(processedProgram.Program, CheckerPool);
+        var collector = new VerificationResultCollector(Options);
         vcGen.CachingActionCounts = stats.CachingActionCounts;
         verificationResult.ProofObligationCountBefore = vcGen.CumulativeAssertionCount;
         verificationResult.Start = DateTime.UtcNow;
@@ -1011,7 +1012,7 @@ namespace Microsoft.Boogie
         try
         {
           (verificationResult.VcOutcome, verificationResult.Errors, verificationResult.RunResults) =
-            await vcGen.VerifyImplementationDirectly(new ImplementationRun(impl, traceWriter), cancellationToken);
+            await vcGen.VerifyImplementationDirectly(new ImplementationRun(impl, traceWriter), collector, cancellationToken);
           processedProgram.PostProcessResult(vcGen, impl, verificationResult);
         }
         catch (VCGenException e)
@@ -1034,7 +1035,8 @@ namespace Microsoft.Boogie
         catch (ProverDiedException e)
         {
           Options.Printer.AdvisoryWriteLine(traceWriter, "Advisory: {0} SKIPPED: {1}", impl.VerboseName, e.Message);
-          verificationResult.Errors = null;
+          verificationResult.Errors = collector.Examples.ToList();
+          verificationResult.RunResults = collector.VcResults.ToList();
           verificationResult.VcOutcome = VcOutcome.SolverException;
         }
         catch (UnexpectedProverOutputException upo)
@@ -1049,7 +1051,8 @@ namespace Microsoft.Boogie
         {
           Options.Printer.AdvisoryWriteLine(traceWriter, "Advisory: {0} SKIPPED due to I/O exception: {1}",
             impl.VerboseName, e.Message);
-          verificationResult.Errors = null;
+          verificationResult.Errors = collector.Examples.ToList();
+          verificationResult.RunResults = collector.VcResults.ToList();
           verificationResult.VcOutcome = VcOutcome.SolverException;
         }
 
@@ -1356,7 +1359,7 @@ namespace Microsoft.Boogie
           break;
         case VcOutcome.SolverException:
           Interlocked.Increment(ref stats.SolverExceptionCount);
-          break;
+          goto case VcOutcome.Errors;
         case VcOutcome.Inconclusive:
           Interlocked.Increment(ref stats.InconclusiveCount);
           break;
@@ -1389,7 +1392,7 @@ namespace Microsoft.Boogie
           break;
         case VcOutcome.SolverException:
           Interlocked.Increment(ref stats.CachedSolverExceptionCount);
-          break;
+          goto case VcOutcome.Errors;
         case VcOutcome.Inconclusive:
           Interlocked.Increment(ref stats.CachedInconclusiveCount);
           break;

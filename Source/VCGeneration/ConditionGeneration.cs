@@ -106,14 +106,13 @@ namespace VC
     /// <param name="cancellationToken"></param>
     /// <param name="impl"></param>
     public async Task<(VcOutcome, List<Counterexample> errors, List<VerificationRunResult> vcResults)> VerifyImplementationDirectly(
-      ImplementationRun run, CancellationToken cancellationToken)
+      ImplementationRun run, VerificationResultCollector collector, CancellationToken cancellationToken)
     {
       Contract.Requires(run != null);
 
       Contract.EnsuresOnThrow<UnexpectedProverOutputException>(true);
       Helpers.ExtraTraceInformation(Options, "Starting implementation verification");
 
-      var collector = new VerificationResultCollector(Options);
       VcOutcome vcOutcome = await VerifyImplementation(run, collector, cancellationToken);
       var /*?*/ errors = new List<Counterexample>();
       if (vcOutcome is VcOutcome.Errors or VcOutcome.TimedOut or VcOutcome.OutOfMemory or VcOutcome.OutOfResource) {

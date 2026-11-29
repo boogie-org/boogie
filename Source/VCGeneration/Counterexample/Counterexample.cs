@@ -337,7 +337,6 @@ namespace Microsoft.Boogie
       var cause = vcOutcome switch {
         VcOutcome.TimedOut => "Timed out on",
         VcOutcome.OutOfMemory => "Out of memory on",
-        VcOutcome.SolverException => "Solver exception on",
         VcOutcome.OutOfResource => "Out of resource on",
         _ => "Error"
       };
