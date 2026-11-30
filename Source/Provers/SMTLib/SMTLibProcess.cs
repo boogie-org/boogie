@@ -311,12 +311,15 @@ namespace Microsoft.Boogie.SMTLib
     {
       add
       {
+        List<string> unheard;
         lock (unheardErrors)
         {
           errorHandler += value;
-          unheardErrors.ForEach(value);
+          unheard = new List<string>(unheardErrors);
           unheardErrors.Clear();
         }
+
+        unheard.ForEach(value);
       }
       remove
       {
@@ -334,17 +337,18 @@ namespace Microsoft.Boogie.SMTLib
         Console.WriteLine("[SMT-ERR-{0}] Handling error: {1}", smtProcessId, msg);
       }
 
+      Action<string> handler;
       lock (unheardErrors)
       {
-        if (errorHandler == null)
+        handler = errorHandler;
+        if (handler == null)
         {
           unheardErrors.Add(msg);
-        }
-        else
-        {
-          errorHandler(msg);
+          return;
         }
       }
+
+      handler(msg);
     }
 
     public override void AddErrorHandler(Action<string> handler)
