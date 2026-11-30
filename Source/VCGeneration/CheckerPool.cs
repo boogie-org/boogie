@@ -42,6 +42,7 @@ namespace VC
     {
       await checkerPoolSemaphore.WaitAsync(cancellationToken);
       try {
+        cancellationToken.ThrowIfCancellationRequested();
         ObjectDisposedException.ThrowIf(Disposed, this);
         if (!availableCheckers.TryPop(out var checker)) {
           checker = CreateNewChecker();
