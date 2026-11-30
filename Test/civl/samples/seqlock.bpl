@@ -84,16 +84,20 @@ right action {:layer 2} STALE_READ_SEQ () returns (r:int)
 }
 
 right action {:layer 2} STALE_READ_X (seq1:int) returns (r:int)
+
+asserts seq >= seq1;
 {
-  assert seq >= seq1;
+
   if (isEven(seq) && seq == seq1) {
     r := x;
   }
 }
 
 right action {:layer 2} STALE_READ_Y (seq1:int) returns (r:int)
+
+asserts seq >= seq1;
 {
-  assert seq >= seq1;
+
   if (isEven(seq) && seq == seq1) {
     r := y;
   }
@@ -101,24 +105,32 @@ right action {:layer 2} STALE_READ_Y (seq1:int) returns (r:int)
 
 atomic action {:layer 2} LOCKED_INC_SEQ ({:linear} tid: One Tid)
 modifies seq;
+
+asserts lock == Some(tid->val);
 {
-  assert lock == Some(tid->val);
+
   seq := seq + 1;
 }
 
 both action {:layer 2} LOCKED_WRITE_X ({:linear} tid: One Tid, v:int)
 modifies x;
+
+asserts isOdd(seq);
+asserts lock == Some(tid->val);
 {
-  assert isOdd(seq);
-  assert lock == Some(tid->val);
+
+
   x := v;
 }
 
 both action {:layer 2} LOCKED_WRITE_Y ({:linear} tid: One Tid, v:int)
 modifies y;
+
+asserts isOdd(seq);
+asserts lock == Some(tid->val);
 {
-  assert isOdd(seq);
-  assert lock == Some(tid->val);
+
+
   y := v;
 }
 
@@ -197,7 +209,9 @@ refines right action {:layer 1,2} ACQUIRE
 
 yield procedure {:layer 0} release ({:linear} tid: One Tid);
 refines left action {:layer 1,2} RELEASE
+
+asserts lock == Some(tid->val);
 {
-  assert lock == Some(tid->val);
+
   lock := None();
 }

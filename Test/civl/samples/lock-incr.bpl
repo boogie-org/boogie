@@ -49,8 +49,10 @@ preserves call LockInv();
 
 left action {:layer 2,2} ReleaseSpec({:linear} tid: One Tid)
 modifies l;
+
+asserts l == Some(tid->val);
 {
-    assert l == Some(tid->val);
+
     l := None();
 }
 yield procedure {:layer 1} Release({:layer 1} {:linear} tid: One Tid)
@@ -64,8 +66,10 @@ preserves call LockInv();
 }
 
 both action {:layer 2,2} ReadSpec({:linear} tid: One Tid) returns (v: int)
+
+asserts l == Some(tid->val);
 {
-    assert l == Some(tid->val);
+
     v := count;
 }
 yield procedure {:layer 1} Read({:layer 1} {:linear} tid: One Tid) returns (v: int)
@@ -76,8 +80,10 @@ refines ReadSpec;
 
 both action {:layer 2,2} WriteSpec({:linear} tid: One Tid, v: int)
 modifies count;
+
+asserts l == Some(tid->val);
 {
-    assert l == Some(tid->val);
+
     count := v;
 }
 yield procedure {:layer 1} Write({:layer 1} {:linear} tid: One Tid, v: int)

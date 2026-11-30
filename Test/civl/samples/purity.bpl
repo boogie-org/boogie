@@ -12,8 +12,10 @@ var {:layer 0,2} status: [int]bool;
 
 atomic action {:layer 2} atomic_Alloc({:linear} tid: One X) returns (r: int)
 modifies status;
+
+asserts tid->val != nil;
 {
-  assert tid->val != nil;
+
   if (*) {
     assume r == -1;
   } else {
@@ -24,7 +26,9 @@ modifies status;
 
 atomic action {:layer 2} atomic_Free({:linear} tid: One X, i: int)
 modifies status;
-{ assert tid->val != nil; status[i] := true; }
+
+asserts tid->val != nil;
+{  status[i] := true; }
 
 yield procedure {:layer 1} Alloc({:linear} tid: One X) returns (r: int)
 refines atomic_Alloc;
@@ -61,16 +65,27 @@ refines atomic_Free;
 
 yield procedure {:layer 0} acquire({:linear} tid: One X, i: int);
 refines right action {:layer 1} atomic_acquire
-{ assert tid->val != nil; assume l[i] == nil; l[i] := tid->val; }
+
+asserts tid->val != nil;
+{  assume l[i] == nil; l[i] := tid->val; }
 
 yield procedure {:layer 0} release({:linear} tid: One X, i: int);
 refines left action {:layer 1} atomic_release
-{ assert tid->val != nil; assert l[i] == tid->val; l[i] := nil; }
+
+asserts tid->val != nil;
+asserts l[i] == tid->val;
+{   l[i] := nil; }
 
 yield procedure {:layer 0} Read({:linear} tid: One X, i: int) returns (val: bool);
 refines both action {:layer 1} atomic_Read
-{ assert tid->val != nil; assert l[i] == tid->val; val := status[i]; }
+
+asserts tid->val != nil;
+asserts l[i] == tid->val;
+{   val := status[i]; }
 
 yield procedure {:layer 0} Write({:linear} tid: One X, i: int, val: bool);
 refines both action {:layer 1} atomic_Write
-{ assert tid->val != nil; assert l[i] == tid->val; status[i] := val; }
+
+asserts tid->val != nil;
+asserts l[i] == tid->val;
+{   status[i] := val; }

@@ -44,51 +44,65 @@ requires {:layer 1} tid->val != nil;
 
 yield procedure {:layer 0} acquire_x ({:linear} tid: One Tid);
 refines right action {:layer 1} ACQUIRE_X
+
+asserts tid->val != nil;
 {
-  assert tid->val != nil;
+
   assume lock_x == nil;
   lock_x := tid->val;
 }
 
 yield procedure {:layer 0} acquire_y ({:linear} tid: One Tid);
 refines right action {:layer 1} ACQUIRE_Y
+
+asserts tid->val != nil;
 {
-  assert tid->val != nil;
+
   assume lock_y == nil;
   lock_y := tid->val;
 }
 
 yield procedure {:layer 0} release_x ({:linear} tid: One Tid);
 refines left action {:layer 1} RELEASE_X
+
+asserts tid->val != nil && lock_x == tid->val;
 {
-  assert tid->val != nil && lock_x == tid->val;
+
   lock_x := nil;
 }
 
 yield procedure {:layer 0} release_y ({:linear} tid: One Tid);
 refines left action {:layer 1} RELEASE_Y
+
+asserts tid->val != nil && lock_y == tid->val;
 {
-  assert tid->val != nil && lock_y == tid->val;
+
   lock_y := nil;
 }
 
 yield procedure {:layer 0} write_x ({:linear} tid: One Tid, v: int);
 refines both action {:layer 1} WRITE_X
+
+asserts tid->val != nil && lock_x == tid->val;
 {
-  assert tid->val != nil && lock_x == tid->val;
+
   x := v;
 }
 
 yield procedure {:layer 0} write_y ({:linear} tid: One Tid, v: int);
 refines both action {:layer 1} WRITE_Y
+
+asserts tid->val != nil && lock_y == tid->val;
 {
-  assert tid->val != nil && lock_y == tid->val;
+
   y := v;
 }
 
 yield procedure {:layer 0} read_x ({:linear} tid: One Tid) returns (r: int);
 refines both action {:layer 1} READ_X
+
+asserts tid->val != nil && lock_x == tid->val;
 {
-  assert tid->val != nil && lock_x == tid->val;
+
   r := x;
 }

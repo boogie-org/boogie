@@ -318,6 +318,6 @@ pure procedure Assume(b: bool);
 ensures b;
 
 pure action Assert(b: bool)
+asserts b;
 {
-  assert b;
 }

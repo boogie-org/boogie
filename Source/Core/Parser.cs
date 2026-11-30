@@ -1176,7 +1176,8 @@ private class BvBounds : Expr {
 	}
 
 	void SpecRefinedActionForYieldProcedure(ref ActionDeclRef refinedAction, IToken name, List<Variable> ins, List<Variable> outs) {
-		IToken tok, m; QKeyValue kv = null, akv = null; MoverType? moverType = MoverType.Atomic; List<Variable> locals; StmtList stmtList; 
+		IToken tok, m; QKeyValue kv = null, akv = null; MoverType? moverType = MoverType.Atomic;
+		List<AssertCmd> asserts = new List<AssertCmd>(); List<Variable> locals; StmtList stmtList;
 		Expect(41);
 		while (la.kind == 26) {
 			Attribute(ref kv);
@@ -1191,6 +1192,9 @@ private class BvBounds : Expr {
 				Attribute(ref akv);
 			}
 			Ident(out m);
+			while (la.kind == 47) {
+				SpecAsserts(asserts);
+			}
 			ImplBody(out locals, out stmtList);
 			if (refinedAction == null) {
 			 var actionName = m.val == "_" ? null : m.val;
@@ -1200,7 +1204,7 @@ private class BvBounds : Expr {
 			 outParams.RemoveAll(x => x.HasAttribute(CivlAttributes.HIDE));
 			 var actionDecl = new ActionDecl(tok, actionName, moverType.Value, Formal.StripWhereClauses(inParams), Formal.StripWhereClauses(outParams),
 			                               false, null,
-			                               new List<Requires>(), new List<IdentifierExpr>(), new List<CallCmd>(), new List<AssertCmd>(), akv);
+			                               new List<Requires>(), new List<IdentifierExpr>(), new List<CallCmd>(), asserts, akv);
 			 Pgm.AddTopLevelDeclaration(actionDecl);
 			 var impl = new Implementation(tok, actionDecl.Name, new List<TypeVariable>(), Formal.StripWhereClauses(inParams), Formal.StripWhereClauses(outParams),
 			                               locals, stmtList, akv == null ? null : (QKeyValue)akv.Clone());
@@ -1220,6 +1224,18 @@ private class BvBounds : Expr {
 			
 			Expect(10);
 		} else SynErr(138);
+	}
+
+	void SpecAsserts(List<AssertCmd> asserts ) {
+		Expr e; Token tok; QKeyValue kv = null;
+		Expect(47);
+		tok = t;
+		while (la.kind == 26) {
+			Attribute(ref kv);
+		}
+		Proposition(out e);
+		asserts.Add(new AssertCmd(tok, e, kv));
+		Expect(10);
 	}
 
 	void SpecModifies(List<IdentifierExpr> mods) {
@@ -1246,18 +1262,6 @@ private class BvBounds : Expr {
 			CallCmd(true, out cmd);
 			yieldRequires.Add((CallCmd)cmd); 
 		} else SynErr(139);
-		Expect(10);
-	}
-
-	void SpecAsserts(List<AssertCmd> asserts ) {
-		Expr e; Token tok; QKeyValue kv = null; 
-		Expect(47);
-		tok = t; 
-		while (la.kind == 26) {
-			Attribute(ref kv);
-		}
-		Proposition(out e);
-		asserts.Add(new AssertCmd(tok, e, kv)); 
 		Expect(10);
 	}
 

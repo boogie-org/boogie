@@ -15,33 +15,43 @@ axiom 0 <= n;
 
 yield procedure {:layer 0} CreateTask({:linear} tid: One int);
 refines left action {:layer 1} AtomicCreateTask
+
+asserts status[tid->val] == DEFAULT;
 {
-    assert status[tid->val] == DEFAULT;
+
     status[tid->val] := CREATED;
 }
 
 yield procedure {:layer 0} ProcessTask({:linear} tid: One int);
 refines left action {:layer 1} AtomicProcessTask
+
+asserts status[tid->val] == CREATED;
 {
-    assert status[tid->val] == CREATED;
+
     status[tid->val] := PROCESSED;
 }
 
 yield procedure {:layer 0} FinishTask({:linear} tid: One int);
 refines left action {:layer 1} AtomicFinishTask
+
+asserts status[tid->val] == PROCESSED;
 {
-    assert status[tid->val] == PROCESSED;
+
     status[tid->val] := FINISHED;
 }
 
 yield procedure {:layer 0} Alloc(i: int, {:linear_in} tidq: UnitMap (One int)) returns ({:linear} id: One int, {:linear} tidq': UnitMap (One int));
 refines both action {:layer 1} AtomicAlloc
+asserts Map_Contains(tidq, One(i));
 { tidq' := tidq; id := One(i); call One_Get(tidq', id); }
 atomic action {:layer 2} AtomicMain({:linear_in} tids: UnitMap (One int))
 modifies status;
+
+asserts (forall i: int :: 0 <= i && i < n <==> Map_Contains(tids, One(i)));
+asserts (forall i: int :: 0 <= i && i < n ==> status[i] == DEFAULT);
 {
-    assert (forall i: int :: 0 <= i && i < n <==> Map_Contains(tids, One(i)));
-    assert (forall i: int :: 0 <= i && i < n ==> status[i] == DEFAULT);
+
+
     status := (lambda j: int :: if (0 <= j && j < n) then FINISHED else status[j]);
 }
 

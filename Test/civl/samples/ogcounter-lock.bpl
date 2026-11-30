@@ -19,27 +19,35 @@ refines AtomicAllocTid;
 
 right action {:layer 3} atomic_acq({:linear} tid: One X)
 modifies lock;
-{ assert tid->val != Nil; assume lock == Nil; lock := tid->val; }
+
+asserts tid->val != Nil;
+{  assume lock == Nil; lock := tid->val; }
 
 yield procedure {:layer 2} acq({:linear} tid: One X);
 refines atomic_acq;
 
 left action {:layer 3} atomic_rel({:linear} tid: One X)
 modifies lock;
-{ assert tid->val != Nil && lock == tid->val; lock := Nil; }
+
+asserts tid->val != Nil && lock == tid->val;
+{  lock := Nil; }
 
 yield procedure {:layer 2} rel({:linear} tid: One X);
 refines atomic_rel;
 
 both action {:layer 3} atomic_read({:linear} tid: One X) returns (v: int)
-{ assert tid->val != Nil && lock == tid->val; v := x; }
+
+asserts tid->val != Nil && lock == tid->val;
+{  v := x; }
 
 yield procedure {:layer 2} read({:linear} tid: One X) returns (v: int);
 refines atomic_read;
 
 both action {:layer 3} atomic_write({:linear} tid: One X, v: int)
 modifies x;
-{ assert tid->val != Nil && lock == tid->val; x := v; }
+
+asserts tid->val != Nil && lock == tid->val;
+{  x := v; }
 
 yield procedure {:layer 2} write({:linear} tid: One X, v: int);
 refines atomic_write;

@@ -11,68 +11,90 @@ var {:layer 0,3}{:linear} unallocated: UnitMap (One X);
 
 right action {:layer 1,3} AtomicLockA({:linear} tid: One X)
 modifies A;
-{ assert tid->val != nil; assume A == nil; A := tid->val; }
+
+asserts tid->val != nil;
+{  assume A == nil; A := tid->val; }
 
 yield procedure {:layer 0} LockA({:linear} tid: One X);
 refines AtomicLockA;
 
 right action {:layer 1} AtomicIncrA({:linear} tid: One X)
 modifies counter;
-{ assert tid->val != nil && A == tid->val; counter := counter + 1; }
+
+asserts tid->val != nil && A == tid->val;
+{  counter := counter + 1; }
 
 yield procedure {:layer 0} IncrA({:linear} tid: One X);
 refines AtomicIncrA;
 
 right action {:layer 1} AtomicDecrA({:linear} tid: One X)
 modifies counter;
-{ assert tid->val != nil && A == tid->val; counter := counter - 1; }
+
+asserts tid->val != nil && A == tid->val;
+{  counter := counter - 1; }
 
 yield procedure {:layer 0} DecrA({:linear} tid: One X);
 refines AtomicDecrA;
 
 left action {:layer 1,3} AtomicUnlockA({:linear} tid: One X)
 modifies A;
-{ assert tid->val != nil && A == tid->val; A := nil; }
+
+asserts tid->val != nil && A == tid->val;
+{  A := nil; }
 
 yield procedure {:layer 0} UnlockA({:linear} tid: One X);
 refines AtomicUnlockA;
 
 right action {:layer 1,3} AtomicLockB({:linear} tid: One X)
 modifies B;
-{ assert tid->val != nil; assume B == nil; B := tid->val; }
+
+asserts tid->val != nil;
+{  assume B == nil; B := tid->val; }
 
 yield procedure {:layer 0} LockB({:linear} tid: One X);
 refines AtomicLockB;
 
 atomic action {:layer 1,2} AtomicIncrB({:linear} tid: One X)
 modifies counter;
-{ assert tid->val != nil && B == tid->val; counter := counter + 1; }
+
+asserts tid->val != nil && B == tid->val;
+{  counter := counter + 1; }
 
 yield procedure {:layer 0} IncrB({:linear} tid: One X);
 refines AtomicIncrB;
 
 atomic action {:layer 1} AtomicDecrB({:linear} tid: One X)
 modifies counter;
-{ assert tid->val != nil && B == tid->val; counter := counter - 1; }
+
+asserts tid->val != nil && B == tid->val;
+{  counter := counter - 1; }
 
 yield procedure {:layer 0} DecrB({:linear} tid: One X);
 refines AtomicDecrB;
 
 left action {:layer 1,3} AtomicUnlockB({:linear} tid: One X)
 modifies B;
-{ assert tid->val != nil && B == tid->val; B := nil; }
+
+asserts tid->val != nil && B == tid->val;
+{  B := nil; }
 
 yield procedure {:layer 0} UnlockB({:linear} tid: One X);
 refines AtomicUnlockB;
 
 atomic action {:layer 1,3} AtomicAssertA({:linear} tid: One X)
-{ assert tid->val != nil && A == tid->val; assert counter >= -1; }
+
+asserts tid->val != nil && A == tid->val;
+asserts counter >= -1;
+{   }
 
 yield procedure {:layer 0} AssertA({:linear} tid: One X);
 refines AtomicAssertA;
 
 atomic action {:layer 1,3} AtomicAssertB({:linear} tid: One X)
-{ assert tid->val != nil && A == tid->val && B == tid->val; assert counter == 0; }
+
+asserts tid->val != nil && A == tid->val && B == tid->val;
+asserts counter == 0;
+{   }
 
 yield procedure {:layer 0} AssertB({:linear} tid: One X);
 refines AtomicAssertB;
@@ -89,7 +111,9 @@ refines AtomicAllocTid;
 
 right action {:layer 2} AtomicAbsDecrB({:linear} tid: One X)
 modifies counter;
-{ assert tid->val != nil && B == tid->val && counter == 0; counter := counter - 1; }
+
+asserts tid->val != nil && B == tid->val && counter == 0;
+{  counter := counter - 1; }
 
 yield procedure {:layer 1} AbsDecrB({:linear} tid: One X)
 refines AtomicAbsDecrB;
@@ -98,7 +122,10 @@ refines AtomicAbsDecrB;
 }
 
 both action {:layer 3} AtomicAbsAssertA({:linear} tid: One X)
-{ assert tid->val != nil && A == tid->val; assert counter >= -1; }
+
+asserts tid->val != nil && A == tid->val;
+asserts counter >= -1;
+{   }
 
 yield procedure {:layer 2} AbsAssertA({:linear} tid: One X)
 refines AtomicAbsAssertA;
@@ -107,7 +134,10 @@ refines AtomicAbsAssertA;
 }
 
 both action {:layer 3} AtomicAbsAssertB({:linear} tid: One X)
-{ assert tid->val != nil && A == tid->val && B == tid->val; assert counter == 0; }
+
+asserts tid->val != nil && A == tid->val && B == tid->val;
+asserts counter == 0;
+{   }
 
 yield procedure {:layer 2} AbsAssertB({:linear} tid: One X)
 refines AtomicAbsAssertB;
@@ -125,7 +155,9 @@ requires {:layer 1} tid->val != nil;
 }
 
 both action {:layer 3} AtomicTB({:linear} tid: One X)
-{ assert tid->val != nil && counter == 0; }
+
+asserts tid->val != nil && counter == 0;
+{  }
 
 yield procedure {:layer 2} TB({:linear} tid: One X)
 refines AtomicTB;
