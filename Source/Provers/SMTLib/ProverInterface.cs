@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Threading;
@@ -152,6 +153,9 @@ public abstract class ProverInterface
           throw new Cce.UnreachableException(); // unexpected case
       }
     }
+
+    // Errors from the solver's error output arrive on another thread.
+    public ConcurrentQueue<string> SolverErrors { get; } = new();
 
     public virtual void OnProverError(string message)
     {
@@ -312,6 +316,8 @@ public class UnexpectedProverOutputException : ProverException
     : base(s)
   {
   }
+
+  public IReadOnlyList<string> SolverErrors { get; set; } = Array.Empty<string>();
 }
 
 public class ProverDiedException : UnexpectedProverOutputException

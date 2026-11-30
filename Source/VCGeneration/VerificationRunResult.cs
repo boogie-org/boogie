@@ -21,6 +21,8 @@ namespace VC
     SolverKind? SolverUsed,
     IReadOnlyList<Declaration> DeclarationsAfterPruning
   ) {
+    public IReadOnlyList<string> SolverErrors { get; init; } = Array.Empty<string>();
+
     public void ComputePerAssertOutcomes(out Dictionary<AssertCmd, SolverOutcome> perAssertOutcome,
       out Dictionary<AssertCmd, Counterexample> perAssertCounterExamples) {
       perAssertOutcome = new();

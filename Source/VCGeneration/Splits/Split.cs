@@ -916,7 +916,7 @@ namespace VC
           ResourceCount: resourceCount,
           SolverUsed: (Options as SMTLibSolverOptions)?.Solver,
           DeclarationsAfterPruning: PrunedDeclarations
-          );
+          ) { SolverErrors = checker.SolverErrors };
         callback.OnVCResult(result);
 
         if (Options.VcsDumpSplits)
