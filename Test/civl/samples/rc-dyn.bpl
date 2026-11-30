@@ -75,6 +75,7 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} ReadLow({:linear} ref: Ref) returns (val: int);
 refines atomic action {:layer 1} _
+asserts Map_Contains(counters, One(ref->loc));
 {
     var one_loc: One Loc;
 
@@ -84,6 +85,7 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} WriteLow({:linear} ref: Ref, val: int);
 refines atomic action {:layer 1} _
+asserts Map_Contains(counters, One(ref->loc));
 {
     var one_loc: One Loc;
 
@@ -93,6 +95,7 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} DropReferenceCount({:linear_in} ref: Ref);
 refines atomic action {:layer 1} _
+asserts Map_Contains(counters, One(ref->loc));
 {
     var one_loc: One Loc;
     var counter: Counter;
@@ -113,6 +116,8 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} SplitLow({:linear_in} ref: Ref) returns ({:linear} left: Ref, {:linear} right: Ref);
 refines atomic action {:layer 1} _
+asserts Map_Contains(counters, One(ref->loc));
+asserts Set_IsSubset(Tags(ref->loc, Interval(ref->left, ref->right)), ref->tags->dom);
 {
     var loc: Loc;
     var a, b, middle: real;

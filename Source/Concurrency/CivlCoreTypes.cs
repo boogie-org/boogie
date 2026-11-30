@@ -124,21 +124,26 @@ namespace Microsoft.Boogie
 
     private void AddGateSufficiencyCheckerAndHoistAsserts(CivlTypeChecker civlTypeChecker)
     {
-      if (ActionDecl.Asserts.Count == 0)
-      {
-        Gate = Wlp.HoistAsserts(Impl, civlTypeChecker.Options);
-        return;
-      }
-
       var gateSubst = Substituter.SubstitutionFromDictionary(ActionDecl.InParams
             .Zip(Impl.InParams)
             .ToDictionary(x => x.Item1, x => (Expr)Expr.Ident(x.Item2)));
+      Gate = ActionDecl.Asserts.Select(
+        assertCmd => new AssertCmd(assertCmd.tok, Substituter.Apply(gateSubst, assertCmd.Expr),
+                                  CivlAttributes.ApplySubstitutionToPoolHints(gateSubst, assertCmd.Attributes))).ToList();
+
+      // Duplicate Impl before removing asserts
+      var checkerImpl = new Duplicator().VisitImplementation(Impl);
+
+      // Remove asserts
+      if (RemoveAsserts(civlTypeChecker.Options) == 0)
+      {
+        // gate sufficiency checker is not needed
+        return;
+      }
 
       var checkerName = $"{Name}_GateSufficiencyChecker";
-      var checkerImpl = new Duplicator().VisitImplementation(Impl);
       checkerImpl.Name = checkerName;
       checkerImpl.Attributes = null;
-
       var requires = new List<Requires>();
       var globalScope = VariableCollector.Collect(ActionDecl).Union(VariableCollector.Collect(ActionDecl.Impl)).OfType<GlobalVariable>();
       var scope = globalScope.Union(ActionDecl.InParams);
@@ -148,17 +153,27 @@ namespace Microsoft.Boogie
       requires.AddRange(ActionDecl.Asserts.Select(assertCmd =>
         new Requires(assertCmd.tok, false, Substituter.Apply(gateSubst, assertCmd.Expr),
                     null, CivlAttributes.ApplySubstitutionToPoolHints(gateSubst, assertCmd.Attributes))));
-
       var proc = checkerImpl.Proc;
       checkerImpl.Proc = new Procedure(proc.tok, checkerName, proc.TypeParameters, proc.InParams,
         proc.OutParams, proc.IsPure, requires, new List<Requires>(), new List<Ensures>(), new List<MeasureCmd>(), proc.Modifies);
       gateSufficiencyCheckerDecls.AddRange(new Declaration[] { checkerImpl.Proc, checkerImpl });
+    }
 
-      Wlp.HoistAsserts(Impl, civlTypeChecker.Options);
-      
-      Gate = ActionDecl.Asserts.Select(
-        assertCmd => new AssertCmd(assertCmd.tok, Substituter.Apply(gateSubst, assertCmd.Expr),
-                                  CivlAttributes.ApplySubstitutionToPoolHints(gateSubst, assertCmd.Attributes))).ToList();
+    private int RemoveAsserts(ConcurrencyOptions options)
+    {
+      var removed = 0;
+      foreach (var block in Impl.Blocks)
+      {
+        removed += block.Cmds.RemoveAll(cmd => cmd is AssertCmd);
+        foreach (var unpackCmd in block.Cmds.OfType<UnpackCmd>())
+        {
+          if (unpackCmd.GetDesugaring(options) is StateCmd stateCmd)
+          {
+            removed += stateCmd.Cmds.RemoveAll(cmd => cmd is AssertCmd);
+          }
+        }
+      }
+      return removed;
     }
 
     private Function ComputeInputOutputRelation(CivlTypeChecker civlTypeChecker, Implementation impl)

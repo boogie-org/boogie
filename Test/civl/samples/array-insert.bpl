@@ -15,12 +15,15 @@ function {:inline} sorted (A:[int]int, count:int) : bool
 
 atomic action {:layer 2} INSERT ({:linear} tid: One Tid, v:int)
 modifies A, count;
+
+asserts count >= 0;
+asserts sorted(A, count);
 {
   var idx:int; // index at which v is written
   var old_A: [int]int;
 
-  assert count >= 0;
-  assert sorted(A, count);
+
+
 
   assume 0 <= idx && idx <= count;
   assume (forall i:int :: 0 <= i && i < idx ==> A[i] < v);
@@ -86,43 +89,55 @@ requires {:layer 1} tid->val != nil;
 
 yield procedure {:layer 0} read_A ({:linear} tid: One Tid, i:int) returns (v:int);
 refines both action {:layer 1} READ_A
+
+asserts tid->val != nil && lock == tid->val;
 {
-  assert tid->val != nil && lock == tid->val;
+
   v := A[i];
 }
 
 yield procedure {:layer 0} write_A ({:linear} tid: One Tid, i:int, v:int);
 refines both action {:layer 1} WRITE_A
+
+asserts tid->val != nil && lock == tid->val;
 {
-  assert tid->val != nil && lock == tid->val;
+
   A[i] := v;
 }
 
 yield procedure {:layer 0} read_count ({:linear} tid: One Tid) returns (c:int);
 refines both action {:layer 1} READ_COUNT
+
+asserts tid->val != nil && lock == tid->val;
 {
-  assert tid->val != nil && lock == tid->val;
+
   c := count;
 }
 
 yield procedure {:layer 0} write_count ({:linear} tid: One Tid, c:int);
 refines both action {:layer 1} WRITE_COUNT
+
+asserts tid->val != nil && lock == tid->val;
 {
-  assert tid->val != nil && lock == tid->val;
+
   count := c;
 }
 
 yield procedure {:layer 0} acquire ({:linear} tid: One Tid);
 refines right action {:layer 1} ACQUIRE
+
+asserts tid->val != nil;
 {
-  assert tid->val != nil;
+
   assume lock == nil;
   lock := tid->val;
 }
 
 yield procedure {:layer 0} release ({:linear} tid: One Tid);
 refines left action {:layer 1} RELEASE
+
+asserts tid->val != nil && lock == tid->val;
 {
-  assert tid->val != nil && lock == tid->val;
+
   lock := nil;
 }

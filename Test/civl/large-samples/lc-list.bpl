@@ -115,8 +115,10 @@ preserves call ListInv();
 // Acquire the lock on node a; blocks until it is free.
 yield procedure {:layer 0} Lock({:linear} tid: One Tid, a: Loc);
 refines right action {:layer 1} _
+
+asserts Map_Contains(list->nodes, One(a));
 {
-  assert Map_Contains(list->nodes, One(a));
+
   assume locks[a] == None();
   locks[a] := Some(tid->val);
 }
@@ -124,9 +126,12 @@ refines right action {:layer 1} _
 // Release the lock on node a; the caller must own it.
 yield procedure {:layer 0} Unlock({:linear} tid: One Tid, a: Loc);
 refines left action {:layer 1} _
+
+asserts Map_Contains(list->nodes, One(a));
+asserts locks[a] == Some(tid->val);
 {
-  assert Map_Contains(list->nodes, One(a));
-  assert locks[a] == Some(tid->val);
+
+
   locks[a] := None();
 }
 
@@ -141,9 +146,12 @@ refines both action {:layer 1} _
 yield procedure {:layer 0} ReadNext({:linear} tid: One Tid, a: Loc)
 returns (next: Option Loc);
 refines both action {:layer 1} _
+
+asserts Map_Contains(list->nodes, One(a));
+asserts locks[a] == Some(tid->val);
 {
-  assert Map_Contains(list->nodes, One(a));
-  assert locks[a] == Some(tid->val);
+
+
   next := Map_At(list->nodes, One(a))->next;
 }
 
@@ -151,8 +159,10 @@ refines both action {:layer 1} _
 // because the value field of a node never changes after allocation.
 yield procedure {:layer 0} ReadValue(a: Loc) returns (v: X);
 refines both action {:layer 1} _
+
+asserts Map_Contains(list->nodes, One(a));
 {
-  assert Map_Contains(list->nodes, One(a));
+
   v := Map_At(list->nodes, One(a))->val;
 }
 
@@ -160,9 +170,12 @@ refines both action {:layer 1} _
 yield procedure {:layer 0} WriteNext({:linear} tid: One Tid, a: Loc,
                                      next: Option Loc);
 refines both action {:layer 1} _
+
+asserts Map_Contains(list->nodes, One(a));
+asserts locks[a] == Some(tid->val);
 {
-  assert Map_Contains(list->nodes, One(a));
-  assert locks[a] == Some(tid->val);
+
+
   call Path_Store(list->nodes->val[One(a)]->next, next);
 }
 

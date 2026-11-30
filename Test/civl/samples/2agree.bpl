@@ -90,15 +90,21 @@ ensures {:layer 2} val_a == val_b;
 // Abstracted atomic actions with permissions
 
 both action {:layer 2} atomic_get_val_a_perm ({:linear} p: One int) returns (ret : int)
-{ assert perm(p); ret := val_a; }
+
+asserts perm(p);
+{  ret := val_a; }
 
 both action {:layer 2} atomic_set_val_a_perm (val : int, {:linear} p: One int)
 modifies val_a;
-{ assert perm(p); val_a := val; }
+
+asserts perm(p);
+{  val_a := val; }
 
 both action {:layer 2} atomic_set_val_b_perm (val : int, {:linear} p: One int)
 modifies val_b;
-{ assert perm(p); val_b := val; }
+
+asserts perm(p);
+{  val_b := val; }
 
 yield procedure {:layer 1} get_val_a_perm ({:linear} p: One int) returns (ret : int)
 refines atomic_get_val_a_perm;

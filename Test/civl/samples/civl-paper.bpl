@@ -38,7 +38,9 @@ preserves call InvMem();
 
 both action {:layer 3} AtomicTransferToGlobalProtected({:linear} tid: One X, {:linear_in} l: Map (One int) int)
 modifies g;
-{ assert tid->val != nil && lock == tid->val; g := l; }
+
+asserts tid->val != nil && lock == tid->val;
+{  g := l; }
 
 yield procedure {:layer 2}
 TransferToGlobalProtected({:linear} tid: One X, {:linear_in} l: Map (One int) int)
@@ -50,7 +52,9 @@ preserves call InvLock();
 
 both action {:layer 3} AtomicTransferFromGlobalProtected({:linear} tid: One X) returns ({:linear} l: Map (One int) int)
 modifies g;
-{ assert tid->val != nil && lock == tid->val; l := g; call g := Map_MakeEmpty(); }
+
+asserts tid->val != nil && lock == tid->val;
+{  l := g; call g := Map_MakeEmpty(); }
 
 yield procedure {:layer 2}
 TransferFromGlobalProtected({:linear} tid: One X) returns ({:linear} l: Map (One int) int)
@@ -62,7 +66,9 @@ preserves call InvLock();
 
 right action {:layer 3} AtomicAcquireProtected({:linear} tid: One X)
 modifies lock;
-{ assert tid->val != nil; assume lock == nil; lock := tid->val; }
+
+asserts tid->val != nil;
+{  assume lock == nil; lock := tid->val; }
 
 yield procedure {:layer 2} AcquireProtected({:linear} tid: One X)
 refines AtomicAcquireProtected;
@@ -74,7 +80,9 @@ preserves call InvLock();
 
 left action {:layer 3} AtomicReleaseProtected({:linear} tid: One X)
 modifies lock;
-{ assert tid->val != nil && lock == tid->val; lock := nil; }
+
+asserts tid->val != nil && lock == tid->val;
+{  lock := nil; }
 
 yield procedure {:layer 2} ReleaseProtected({:linear} tid: One X)
 refines AtomicReleaseProtected;
@@ -131,6 +139,7 @@ refines both action {:layer 1,3} AtomicLoad
 
 yield procedure {:layer 0} Store({:linear_in} l_in: Map (One int) int, a: int, v: int) returns ({:linear} l_out: Map (One int) int);
 refines both action {:layer 1,3} AtomicStore
+asserts Map_Contains(l_in, One(a));
 {
   var one_a: One int;
   var _v: int;

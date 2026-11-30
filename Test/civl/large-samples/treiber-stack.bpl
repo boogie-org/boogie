@@ -159,7 +159,7 @@ asserts Map_Contains(TreiberPoolLow, One(loc_t));
   var top: Option Loc;
   var stack: Map (One Loc) (Node X);
   var one_loc_n: One Loc;
-  
+
   one_loc_t := One(loc_t);
   call treiber := Map_Get(TreiberPoolLow, one_loc_t);
   Treiber(top, stack) := treiber;
@@ -184,6 +184,8 @@ refines AtomicAddNode;
 }
 
 atomic action {:layer 2} AtomicPopIntermediate(loc_t: Loc) returns (success: bool, x_opt: Option X)
+
+asserts Map_Contains(TreiberPoolLow, One(loc_t));
 {
   var one_loc_t: One Loc;
   var loc_n: Option Loc;
@@ -192,7 +194,7 @@ atomic action {:layer 2} AtomicPopIntermediate(loc_t: Loc) returns (success: boo
   var stack: Map (One Loc) (Node X);
   var x: X;
 
-  assert Map_Contains(TreiberPoolLow, One(loc_t));
+
   if (*) {
     one_loc_t := One(loc_t);
     call treiber := Map_Get(TreiberPoolLow, one_loc_t);
@@ -242,12 +244,15 @@ preserves call TopInStack(loc_t);
 
 yield procedure {:layer 0} LoadNode(loc_t: Loc, loc_n: Loc) returns (node: Node X);
 refines right action {:layer 1} _
+asserts Map_Contains(TreiberPoolLow, One(loc_t));
+asserts (var treiber := Map_At(TreiberPoolLow, One(loc_t)); Map_Contains(treiber->nodes, One(loc_n)));
 {
   call node := Path_Load(TreiberPoolLow->val[One(loc_t)]->nodes->val[One(loc_n)]);
 }
 
 yield procedure {:layer 0} ReadTopOfStack(loc_t: Loc) returns (loc_n: Option Loc);
 refines atomic action {:layer 1} _
+asserts Map_Contains(TreiberPoolLow, One(loc_t));
 {
   call loc_n := Path_Load(TreiberPoolLow->val[One(loc_t)]->top);
 }
@@ -255,6 +260,7 @@ refines atomic action {:layer 1} _
 yield procedure {:layer 0} WriteTopOfStack(
   loc_t: Loc, old_loc_n: Option Loc, new_loc_n: Option Loc) returns (success: bool);
 refines atomic action {:layer 1,2} _
+asserts Map_Contains(TreiberPoolLow, One(loc_t));
 {
   var loc_n: Option Loc;
   call loc_n := Path_Load(TreiberPoolLow->val[One(loc_t)]->top);
@@ -268,6 +274,7 @@ refines atomic action {:layer 1,2} _
 
 yield procedure {:layer 0} AllocNode(loc_t: Loc, {:linear_in} one_loc_n: One Loc, node: Node X);
 refines atomic action {:layer 1} _
+asserts Map_Contains(TreiberPoolLow, One(loc_t));
 {
   call Map_Put(TreiberPoolLow->val[One(loc_t)]->nodes, one_loc_n, node);
 }

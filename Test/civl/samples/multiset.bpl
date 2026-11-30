@@ -16,37 +16,70 @@ axiom (max > 0);
 
 yield procedure {:layer 0} acquire(i : int, {:linear} tid: One X);
 refines right action {:layer 1,2} _
-{ assert 0 <= i && i < max; assert tid->val != nil && tid->val != done; assume lock[i] == nil; lock[i] := tid->val; }
+
+asserts 0 <= i && i < max;
+asserts tid->val != nil && tid->val != done;
+{   assume lock[i] == nil; lock[i] := tid->val; }
 
 yield procedure {:layer 0} release(i : int, {:linear} tid: One X);
 refines left action {:layer 1,2} _
-{ assert 0 <= i && i < max; assert lock[i] == tid->val; assert tid->val != nil && tid->val != done; lock[i] := nil; }
+
+asserts 0 <= i && i < max;
+asserts lock[i] == tid->val;
+asserts tid->val != nil && tid->val != done;
+{    lock[i] := nil; }
 
 yield procedure {:layer 0} getElt(j : int, {:linear} tid: One X) returns (elt_j:int);
 refines both action {:layer 1} _
-{ assert 0 <= j && j < max; assert tid->val != nil && tid->val != done; assert lock[j] == tid->val; elt_j := elt[j]; }
+
+asserts 0 <= j && j < max;
+asserts tid->val != nil && tid->val != done;
+asserts lock[j] == tid->val;
+{    elt_j := elt[j]; }
 
 yield procedure {:layer 0} setElt(j : int, x : int, {:linear} tid: One X);
 refines both action {:layer 1} _
-{ assert x != null && owner[j] == nil; assert 0 <= j && j < max; assert lock[j] == tid->val; assert tid->val != nil && tid->val != done; elt[j] := x; owner[j] := tid->val; }
+
+asserts x != null && owner[j] == nil;
+asserts 0 <= j && j < max;
+asserts lock[j] == tid->val;
+asserts tid->val != nil && tid->val != done;
+{     elt[j] := x; owner[j] := tid->val; }
 
 yield procedure {:layer 0} setEltToNull(j : int, {:linear} tid: One X);
 refines left action {:layer 1,2} _
-{ assert owner[j] == tid->val && lock[j] == tid->val; assert 0 <= j && j < max; assert !valid[j]; assert tid->val != nil  && tid->val != done; elt[j] := null; owner[j] := nil; }
+
+asserts owner[j] == tid->val && lock[j] == tid->val;
+asserts 0 <= j && j < max;
+asserts !valid[j];
+asserts tid->val != nil  && tid->val != done;
+{     elt[j] := null; owner[j] := nil; }
 
 yield procedure {:layer 0} setValid(j : int, {:linear} tid: One X);
 refines both action {:layer 1,2} _
-{ assert 0 <= j && j < max; assert lock[j] == tid->val; assert tid->val != nil && tid->val != done; assert owner[j] == tid->val; valid[j] := true; owner[j] := done; }
+
+asserts 0 <= j && j < max;
+asserts lock[j] == tid->val;
+asserts tid->val != nil && tid->val != done;
+asserts owner[j] == tid->val;
+{     valid[j] := true; owner[j] := done; }
 
 yield procedure {:layer 0} isEltThereAndValid(j : int, x : int, {:linear} tid: One X) returns (fnd:bool);
 refines both action {:layer 1,2} _
-{ assert 0 <= j && j < max; assert lock[j] == tid->val; assert tid->val != nil && tid->val != done; fnd := (elt[j] == x) && valid[j]; }
+
+asserts 0 <= j && j < max;
+asserts lock[j] == tid->val;
+asserts tid->val != nil && tid->val != done;
+{    fnd := (elt[j] == x) && valid[j]; }
 
 right action {:layer 2} AtomicFindSlot(x : int, {:linear} tid: One X) returns (r : int)
 modifies elt, owner;
+
+asserts tid->val != nil && tid->val != done;
+asserts x != null;
 {
-  assert tid->val != nil && tid->val != done;
-  assert x != null;
+
+
   if (*) {
     assume (0 <= r && r < max);
     assume elt[r] == null;
@@ -222,9 +255,12 @@ preserves call Yield2();
 }
 
 atomic action {:layer 3} AtomicLookUp(x : int, {:linear} tid: One X, old_valid:[int]bool, old_elt:[int]int) returns (found : bool)
+
+asserts tid->val != nil && tid->val != done;
+asserts x != null;
 {
-  assert tid->val != nil && tid->val != done;
-  assert x != null;
+
+
   assume found ==> (exists ii:int :: 0 <= ii && ii < max && valid[ii] && elt[ii] == x);
   assume !found ==> (forall ii:int :: 0 <= ii && ii < max ==> !(old_valid[ii] && old_elt[ii] == x));
 }

@@ -111,8 +111,10 @@ modifies col_dom, col_val, dec_dom, dec_val;
 
 yield procedure {:layer 0} Q (r:int, s:int, v:int, {:linear_in} p: One Perm);
 refines left action {:layer 1} Q_atomic
+
+asserts is_perm(s,r,p->val);
 {
-  assert is_perm(s,r,p->val);
+
   col_dom[r][s] := true;
   col_val[r][s] := v;
   if ((forall pid:int :: is_pid(pid) ==> col_dom[r][pid])) {

@@ -56,8 +56,10 @@ preserves call YieldWait(tid);
 
 atomic action {:layer 2} AtomicUnlock({:linear} tid: One Tid)
 modifies mutex;
+
+asserts mutex == Some(tid->val);
 {
-  assert mutex == Some(tid->val);
+
   mutex := None();
 }
 yield procedure {:layer 1} Unlock({:linear} tid: One Tid)
@@ -125,8 +127,10 @@ refines atomic action {:layer 1} AtomicStore
 
 yield procedure {:layer 0} WaitEnter(tid: Tid, val: int);
 refines atomic action {:layer 1} AtomicWaitEnter
+
+asserts !futex->waiters[tid];
 {
-  assert !futex->waiters[tid];
+
   if (futex->word == val) {
     futex->waiters[tid] := true;
   }

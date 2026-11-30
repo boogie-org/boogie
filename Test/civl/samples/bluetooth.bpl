@@ -75,9 +75,9 @@ pure action A({:linear_in} usersInDriver: UnitMap (One Perm), {:linear_in} l: Un
 }
 
 left action {:layer 2} AtomicCheckAssert#1(i: int, {:linear} r: UnitMap (One Perm))
+asserts r->dom == Set_Singleton(One(Right(i))) && Map_Contains(usersInDriver, One(Left(i)));
+asserts !stopped;
 {
-    assert r->dom == Set_Singleton(One(Right(i))) && Map_Contains(usersInDriver, One(Left(i)));
-    assert !stopped;
 }
 yield procedure {:layer 1}
 CheckAssert#1(i: int, {:layer 1} {:linear} r: UnitMap (One Perm))
@@ -89,9 +89,11 @@ preserves call Inv1();
 
 left action {:layer 2} AtomicExit(i: int, {:linear_out} l: UnitMap (One Perm), {:linear} r: UnitMap (One Perm))
 modifies usersInDriver;
+asserts Split(i, l, r);
+asserts Set_IsSubset(l->dom, usersInDriver->dom);
 {
     var _l: UnitMap (One Perm);
-    assert Split(i, l, r);
+
     call _l := Map_Split(usersInDriver, l->dom);
     call Move(_l, l);
 
@@ -109,9 +111,9 @@ preserves call Inv1();
 
 pure action B({:linear_in} usersInDriver: UnitMap (One Perm), {:linear_out} l: UnitMap (One Perm))
   returns ({:linear} usersInDriver': UnitMap (One Perm))
+asserts Set_IsSubset(l->dom, usersInDriver->dom);
 {
     var _l: UnitMap (One Perm);
-    assert Set_IsSubset(l->dom, usersInDriver->dom);
     usersInDriver' := usersInDriver;
     call _l := Map_Split(usersInDriver', l->dom);
     call Move(_l, l);
@@ -162,17 +164,17 @@ refines atomic action {:layer 1} AtomicEnter
 
 yield procedure {:layer 0} CheckAssert();
 refines atomic action {:layer 1} AtomicCheckAssert
+asserts !stopped;
 {
-    assert !stopped;
 }
 
 yield procedure {:layer 0} SetStoppingFlag({:linear} i: One int);
 refines right action {:layer 1,3} AtomicSetStoppingFlag
+asserts i->val == 0;
+asserts !stoppingFlag;
 {
     // The first assertion ensures that there is at most one stopper.
     // Otherwise AtomicSetStoppingFlag does not commute with itself.
-    assert i->val == 0;
-    assert !stoppingFlag;
     stoppingFlag := true;
 }
 

@@ -192,86 +192,115 @@ function {:inline} FTPreserved(tid: Tid,
 // VarState Lock
 yield procedure {:layer 0} AcquireVarLock({:linear} tid: One Tid, x : Var);
 refines right action {:layer 1,20} AtomicAcquireVarLock
-{ assert ValidTid(tid->val); assume shadow.Lock[ShadowableVar(x)] == nil; shadow.Lock[ShadowableVar(x)] := tid->val; }
+asserts ValidTid(tid->val);
+{  assume shadow.Lock[ShadowableVar(x)] == nil; shadow.Lock[ShadowableVar(x)] := tid->val; }
+
 yield procedure {:layer 0} ReleaseVarLock({:linear} tid: One Tid, x : Var);
 refines left action {:layer 1,20} AtomicReleaseVarLock
-{ assert ValidTid(tid->val); assert shadow.Lock[ShadowableVar(x)] == tid->val; shadow.Lock[ShadowableVar(x)] := nil; }
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableVar(x)] == tid->val;
+{   shadow.Lock[ShadowableVar(x)] := nil; }
 
 // ThreadState
 yield procedure {:layer 0} ThreadStateGetE({:linear} tid: One Tid) returns (e:Epoch);
 refines both action {:layer 1,20} AtomicThreadStateGetE
-{ assert ValidTid(tid->val); assert shadow.Lock[ShadowableTid(tid->val)] == tid->val; e := shadow.VC[ShadowableTid(tid->val)][tid->val]; }
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableTid(tid->val)] == tid->val;
+{   e := shadow.VC[ShadowableTid(tid->val)][tid->val]; }
 
 // VarState
 yield procedure {:layer 0} VarStateSetW({:linear} tid: One Tid, x : Var, e:Epoch);
 refines atomic action {:layer 1,20} AtomicVarStateSetW
-{ assert ValidTid(tid->val); assert shadow.Lock[ShadowableVar(x)] == tid->val; sx.W[x] := e; }
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableVar(x)] == tid->val;
+{   sx.W[x] := e; }
+
 yield procedure {:layer 0} VarStateGetW({:linear} tid: One Tid, x : Var) returns (e:Epoch);
 refines both action {:layer 1,20} AtomicVarStateGetW
-{ assert ValidTid(tid->val); assert shadow.Lock[ShadowableVar(x)] == tid->val; e := sx.W[x]; }
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableVar(x)] == tid->val;
+{   e := sx.W[x]; }
+
 yield procedure {:layer 0} VarStateGetWNoLock({:linear} tid: One Tid, x : Var) returns (e:Epoch);
 refines atomic action {:layer 1,20} AtomicVarStateGetWNoLock
-{ assert ValidTid(tid->val); e := sx.W[x]; }
+asserts ValidTid(tid->val);
+{  e := sx.W[x]; }
+
 yield procedure {:layer 0} VarStateSetR({:linear} tid: One Tid, x : Var, e:Epoch);
 refines atomic action {:layer 1,20} AtomicVarStateSetR
-{ assert ValidTid(tid->val); assert shadow.Lock[ShadowableVar(x)] == tid->val; assert sx.R[x] != SHARED; sx.R[x] := e; }
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableVar(x)] == tid->val;
+asserts sx.R[x] != SHARED;
+{    sx.R[x] := e; }
+
 yield procedure {:layer 0} VarStateGetRNoLock({:linear} tid: One Tid, x : Var) returns (e:Epoch);
 refines atomic action {:layer 1,20} AtomicVarStateGetRNoLock
-{ assert ValidTid(tid->val); e := sx.R[x]; }
+asserts ValidTid(tid->val);
+{  e := sx.R[x]; }
+
 yield procedure {:layer 0} VarStateGetR({:linear} tid: One Tid, x : Var) returns (e:Epoch);
 refines both action {:layer 1,20} AtomicVarStateGetR
-{ assert ValidTid(tid->val); assert shadow.Lock[ShadowableVar(x)] == tid->val; e := sx.R[x]; }
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableVar(x)] == tid->val;
+{   e := sx.R[x]; }
+
 yield procedure {:layer 0} VarStateGetRShared({:linear} tid: One Tid, x : Var) returns (e:Epoch);
 refines right action {:layer 1,20} AtomicVarStateGetRShared
-{ assert ValidTid(tid->val); assume sx.R[x] == SHARED; e := SHARED; }
+asserts ValidTid(tid->val);
+{  assume sx.R[x] == SHARED; e := SHARED; }
 
 // VCs
 
 yield procedure {:layer 0} VCGetSize({:linear} tid: One Tid, r: Shadowable) returns (i: int);
 refines both action {:layer 1,10} AtomicVCGetSize
+asserts ValidTid(tid->val);
+asserts (shadow.Lock[r] == tid->val);
 {
-   assert ValidTid(tid->val);
-   assert (shadow.Lock[r] == tid->val);
    i := VCArrayLen(shadow.VC[r]);
 }
+
 yield procedure {:layer 0} VCGetElem({:linear} tid: One Tid, r: Shadowable, i: int) returns (e: Epoch);
 refines both action {:layer 1,20} AtomicVCGetElem
+asserts ValidTid(tid->val);
+asserts (shadow.Lock[r] == tid->val);
 {
-   assert ValidTid(tid->val);
-   assert (shadow.Lock[r] == tid->val);
    e := VCArrayGet(shadow.VC[r], i);
 }
+
 yield procedure {:layer 0} VCGetElemShared({:linear} tid: One Tid, x : Var) returns (e: Epoch);
 refines atomic action {:layer 1,20} AtomicVCGetElemShared
+asserts sx.R[x] == SHARED;
+asserts ValidTid(tid->val);
 {
-   assert sx.R[x] == SHARED;
-   assert ValidTid(tid->val);
    e := VCArrayGet(shadow.VC[ShadowableVar(x)], tid->val);
 }
+
 yield procedure {:layer 0} VCSetElemShared({:linear} tid: One Tid, x : Var, e: Epoch);
 refines both action {:layer 1,20} AtomicVCSetElemShared
+asserts sx.R[x] == SHARED;
+asserts ValidTid(tid->val);
+asserts (shadow.Lock[ShadowableVar(x)] == tid->val);
 {
-   assert sx.R[x] == SHARED;
-   assert ValidTid(tid->val);
-   assert (shadow.Lock[ShadowableVar(x)] == tid->val);
    shadow.VC[ShadowableVar(x)][tid->val] := e;
    shadow.VC[ShadowableVar(x)] := VCArraySetLen(shadow.VC[ShadowableVar(x)], max(VCArrayLen(shadow.VC[ShadowableVar(x)]),tid->val + 1));
 }
+
 yield procedure {:layer 0} VCSetElem({:linear} tid: One Tid, r: Shadowable, i: int, e: Epoch);
 refines both action {:layer 1,20} AtomicVCSetElem
+asserts r is ShadowableVar ==> sx.R[r->x] != SHARED;
+asserts ValidTid(tid->val);
+asserts (shadow.Lock[r] == tid->val);
 {
-   assert r is ShadowableVar ==> sx.R[r->x] != SHARED;
-   assert ValidTid(tid->val);
-   assert (shadow.Lock[r] == tid->val);
    shadow.VC[r][i] := e;
    shadow.VC[r] := VCArraySetLen(shadow.VC[r], max(VCArrayLen(shadow.VC[r]),i+1));
 }
+
 yield procedure {:layer 0} VCInit({:linear} tid: One Tid, r: Shadowable);
 refines both action {:layer 1,20} AtomicVCInit
+asserts ValidTid(tid->val);
+asserts r is ShadowableVar ==> sx.R[r->x] != SHARED;
+asserts (shadow.Lock[r] == tid->val);
 {
-   assert ValidTid(tid->val);
-   assert r is ShadowableVar ==> sx.R[r->x] != SHARED;
-   assert (shadow.Lock[r] == tid->val);
    shadow.VC[r] := VC.bottom();
 }
 /****** Layer 10 -> 20 ******/
@@ -293,13 +322,13 @@ preserves LocksPreserved(tid->val, old.shadow.Lock, shadow.Lock);
 preserves (forall s: Shadowable :: s != v1 && s != v2 && old.shadow.Lock[s] == tid->val ==> old.shadow.VC[s] == shadow.VC[s]);
 
 both action {:layer 11,20} AtomicVC.Leq({:linear} tid: One Tid, v1: Shadowable, v2: Shadowable) returns (res: bool)
+asserts ValidTid(tid->val);
+asserts shadow.Lock[v1] == tid->val;
+asserts shadow.Lock[v2] == tid->val;
+asserts shadow.Lock[ShadowableTid(tid->val)] == tid->val;
+asserts v1 is ShadowableVar ==> sx.R[v1->x] == SHARED;
+asserts !(v2 is ShadowableVar);
 {
-   assert ValidTid(tid->val);
-   assert shadow.Lock[v1] == tid->val;
-   assert shadow.Lock[v2] == tid->val;
-   assert shadow.Lock[ShadowableTid(tid->val)] == tid->val;
-   assert v1 is ShadowableVar ==> sx.R[v1->x] == SHARED;
-   assert !(v2 is ShadowableVar);
    res := (forall j : int :: 0 <= j ==> EpochLeq(VCArrayGet(shadow.VC[v1], j), VCArrayGet(shadow.VC[v2], j)));
 }
 
@@ -340,17 +369,18 @@ preserves call Yield_FTPreserved_10(tid, old(shadow.Lock), old(shadow.VC), old(s
 
 both action {:layer 11,20} AtomicVC.Copy({:linear} tid: One Tid, v1: Shadowable, v2: Shadowable)
 modifies shadow.VC;
+asserts ValidTid(tid->val);
+asserts v1 != v2;
+asserts shadow.Lock[ShadowableTid(tid->val)] == tid->val;
+asserts shadow.Lock[v1] == tid->val;
+asserts shadow.Lock[v2] == tid->val;
+asserts !(v1 is ShadowableVar);
+asserts !(v2 is ShadowableVar);
+asserts VCRepOk(shadow.VC[v2]);
+asserts VCRepOk(shadow.VC[v1]);
 {
     var {:pool "A"} vc: VC;
-    assert ValidTid(tid->val);
-    assert v1 != v2;
-    assert shadow.Lock[ShadowableTid(tid->val)] == tid->val;
-    assert shadow.Lock[v1] == tid->val;
-    assert shadow.Lock[v2] == tid->val;
-    assert !(v1 is ShadowableVar);
-    assert !(v2 is ShadowableVar);
-    assert VCRepOk(shadow.VC[v2]);
-    assert VCRepOk(shadow.VC[v1]);
+    
     if (*) {
         assume VCRepOk(vc);
         assume VCArrayLen(vc) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
@@ -402,16 +432,17 @@ ensures call Yield_VCPreserved_10(tid, v1, v1, old(shadow.Lock), old(shadow.VC))
 
 right action {:layer 11,20} AtomicVC.Join({:linear} tid: One Tid, v1: Shadowable, v2: Shadowable)
 modifies shadow.VC;
+asserts ValidTid(tid->val);
+asserts v1 != v2;
+asserts shadow.Lock[ShadowableTid(tid->val)] == tid->val;
+asserts shadow.Lock[v1] == tid->val;
+asserts shadow.Lock[v2] == tid->val;
+asserts !(v1 is ShadowableVar);
+asserts !(v2 is ShadowableVar);
+asserts VCRepOk(shadow.VC[v2]);
 {
     var {:pool "A"} vc: VC;
-    assert ValidTid(tid->val);
-    assert v1 != v2;
-    assert shadow.Lock[ShadowableTid(tid->val)] == tid->val;
-    assert shadow.Lock[v1] == tid->val;
-    assert shadow.Lock[v2] == tid->val;
-    assert !(v1 is ShadowableVar);
-    assert !(v2 is ShadowableVar);
-    assert VCRepOk(shadow.VC[v2]);
+
     assume VCRepOk(vc);
     assume VCArrayLen(vc) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
     assume (forall j: int :: 0 <= j ==> VCArrayGet(vc, j) == EpochMax(VCArrayGet(shadow.VC[v1], j), VCArrayGet(shadow.VC[v2], j)));
@@ -459,13 +490,13 @@ ensures call Yield_VCPreserved_10(tid, v1, v1, old(shadow.Lock), old(shadow.VC))
 
 both action {:layer 11,20} AtomicVC.Inc({:linear} tid: One Tid, v: Shadowable, i: int)
 modifies shadow.VC;
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableTid(tid->val)] == tid->val;
+asserts shadow.Lock[v] == tid->val;
+asserts !(v is ShadowableVar);
+asserts i >= 0;
+asserts VCRepOk(shadow.VC[v]);
 {
-   assert ValidTid(tid->val);
-   assert shadow.Lock[ShadowableTid(tid->val)] == tid->val;
-   assert shadow.Lock[v] == tid->val;
-   assert !(v is ShadowableVar);
-   assert i >= 0;
-   assert VCRepOk(shadow.VC[v]);
    shadow.VC[v] := VCArraySetLen(shadow.VC[v], max(VCArrayLen(shadow.VC[v]), i+1));
    shadow.VC[v] := shadow.VC[v][i := EpochInc(shadow.VC[v][i])];
 }
@@ -482,9 +513,6 @@ ensures call Yield_VCPreserved_10(tid, v, v, old(shadow.Lock), old(shadow.VC));
   call e := VCGetElem(tid, v, i);
   call VCSetElem(tid, v, i, EpochInc(e));
 }
-
-
-
 /****** Layer 20 --> 30 ******/
 
 yield invariant {:layer 20} Yield_FTRepOk_20();
@@ -505,30 +533,29 @@ preserves FTPreserved(tid->val, old.shadow.Lock, old.shadow.VC, old.sx.W, old.sx
 
 atomic action {:layer 21,30} AtomicFork({:linear} tid: One Tid, uid : Tid)
 modifies shadow.VC;
+asserts ValidTid(tid->val);
+asserts ValidTid(uid);
+asserts shadow.Lock[ShadowableTid(tid->val)] == tid->val;
+asserts shadow.Lock[ShadowableTid(uid)] == tid->val;
+asserts tid->val != uid;
 {
-    var v1,v2: Shadowable;
-    var {:pool "A"} vc1, vc2: VC;
+  var v1,v2: Shadowable;
+  var {:pool "A"} vc1, vc2: VC;
 
-    assert ValidTid(tid->val);
-    assert ValidTid(uid);
-    assert shadow.Lock[ShadowableTid(tid->val)] == tid->val;
-    assert shadow.Lock[ShadowableTid(uid)] == tid->val;
-    assert tid->val != uid;
+  v1 := ShadowableTid(uid);
+  v2 := ShadowableTid(tid->val);
 
-    v1 := ShadowableTid(uid);
-    v2 := ShadowableTid(tid->val);
+  assume VCArrayLen(vc1) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
+  assume VCRepOk(vc1);
+  assume (forall j: int :: 0 <= j ==> VCArrayGet(vc1, j) == EpochMax(VCArrayGet(shadow.VC[v1], j), VCArrayGet(shadow.VC[v2], j)));
 
-    assume VCArrayLen(vc1) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
-    assume VCRepOk(vc1);
-    assume (forall j: int :: 0 <= j ==> VCArrayGet(vc1, j) == EpochMax(VCArrayGet(shadow.VC[v1], j), VCArrayGet(shadow.VC[v2], j)));
+  assume VCRepOk(vc2);
+  assume VCArrayLen(vc2) == max(VCArrayLen(vc2), tid->val + 1);
+  assume (forall j: int :: 0 <= j && j != tid->val ==> VCArrayGet(vc2, j) == VCArrayGet(shadow.VC[v2], j));
+  assume VCArrayGet(vc2, tid->val) == EpochInc(VCArrayGet(shadow.VC[v2], tid->val));
 
-    assume VCRepOk(vc2);
-    assume VCArrayLen(vc2) == max(VCArrayLen(vc2), tid->val + 1);
-    assume (forall j: int :: 0 <= j && j != tid->val ==> VCArrayGet(vc2, j) == VCArrayGet(shadow.VC[v2], j));
-    assume VCArrayGet(vc2, tid->val) == EpochInc(VCArrayGet(shadow.VC[v2], tid->val));
-
-    shadow.VC[v1] := vc1;
-    shadow.VC[v2] := vc2;
+  shadow.VC[v1] := vc1;
+  shadow.VC[v2] := vc2;
 }
 
 yield procedure {:layer 20} Fork({:linear} tid: One Tid, uid : Tid)
@@ -547,25 +574,24 @@ ensures call Yield_VCPreserved_20(tid, ShadowableTid(tid->val), ShadowableTid(ui
 
 atomic action {:layer 21,30} AtomicJoin({:linear} tid: One Tid, uid : Tid)
 modifies shadow.VC;
+asserts ValidTid(tid->val);
+asserts ValidTid(uid);
+asserts shadow.Lock[ShadowableTid(tid->val)] == tid->val;
+asserts shadow.Lock[ShadowableTid(uid)] == tid->val;
+asserts tid->val != uid;
 {
-    var v1, v2: Shadowable;
-    var vc: VC;
+  var v1, v2: Shadowable;
+  var vc: VC;
 
-    assert ValidTid(tid->val);
-    assert ValidTid(uid);
-    assert shadow.Lock[ShadowableTid(tid->val)] == tid->val;
-    assert shadow.Lock[ShadowableTid(uid)] == tid->val;
-    assert tid->val != uid;
+  v1 := ShadowableTid(uid);
+  v2 := ShadowableTid(tid->val);
 
-    v1 := ShadowableTid(uid);
-    v2 := ShadowableTid(tid->val);
-
-    assume VCArrayLen(vc) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
-    assume VCRepOk(vc);
-    assume (forall j: int :: 0 <= j ==>
-        VCArrayGet(vc, j) ==
-        EpochMax(VCArrayGet(shadow.VC[v2], j), VCArrayGet(shadow.VC[v1], j)));
-    shadow.VC[v2] := vc;
+  assume VCArrayLen(vc) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
+  assume VCRepOk(vc);
+  assume (forall j: int :: 0 <= j ==>
+      VCArrayGet(vc, j) ==
+      EpochMax(VCArrayGet(shadow.VC[v2], j), VCArrayGet(shadow.VC[v1], j)));
+  shadow.VC[v2] := vc;
 }
 
 yield procedure {:layer 20}
@@ -584,22 +610,21 @@ ensures call Yield_VCPreserved_20(tid, ShadowableTid(tid->val), ShadowableTid(ti
 
 atomic action {:layer 21,30} AtomicAcquire({:linear} tid: One Tid, l: Lock)
 modifies shadow.VC;
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableLock(l)] == tid->val;
+asserts shadow.Lock[ShadowableTid(tid->val)] == tid->val;
 {
-    var v1, v2: Shadowable;
-    var vc: VC;
+  var v1, v2: Shadowable;
+  var vc: VC;
 
-    assert ValidTid(tid->val);
-    assert shadow.Lock[ShadowableLock(l)] == tid->val;
-    assert shadow.Lock[ShadowableTid(tid->val)] == tid->val;
-
-    v1 := ShadowableTid(tid->val);
-    v2 := ShadowableLock(l);
-    assume VCRepOk(vc);
-    assume VCArrayLen(vc) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
-    assume (forall j: int :: 0 <= j ==>
-        VCArrayGet(vc, j) ==
-        EpochMax(VCArrayGet(shadow.VC[v1], j), VCArrayGet(shadow.VC[v2], j)));
-    shadow.VC[v1] := vc;
+  v1 := ShadowableTid(tid->val);
+  v2 := ShadowableLock(l);
+  assume VCRepOk(vc);
+  assume VCArrayLen(vc) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
+  assume (forall j: int :: 0 <= j ==>
+      VCArrayGet(vc, j) ==
+      EpochMax(VCArrayGet(shadow.VC[v1], j), VCArrayGet(shadow.VC[v2], j)));
+  shadow.VC[v1] := vc;
 }
 
 yield procedure {:layer 20} Acquire({:linear} tid: One Tid, l: Lock)
@@ -616,33 +641,32 @@ ensures call Yield_VCPreserved_20(tid, ShadowableTid(tid->val), ShadowableTid(ti
 
 atomic action {:layer 21,30} AtomicRelease({:linear} tid: One Tid, l: Lock)
 modifies shadow.VC;
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableTid(tid->val)] == tid->val;
+asserts shadow.Lock[ShadowableLock(l)] == tid->val;
 {
-    var v1,v2: Shadowable;
-    var {:pool "A"} vc1, vc2: VC;
+  var v1,v2: Shadowable;
+  var {:pool "A"} vc1, vc2: VC;
 
-    assert ValidTid(tid->val);
-    assert shadow.Lock[ShadowableTid(tid->val)] == tid->val;
-    assert shadow.Lock[ShadowableLock(l)] == tid->val;
+  v1 := ShadowableLock(l);
+  v2 := ShadowableTid(tid->val);
 
-    v1 := ShadowableLock(l);
-    v2 := ShadowableTid(tid->val);
+  // Use the same strategy as in Copy's atomic spec.
+  if (*) {
+      assume VCRepOk(vc1);
+      assume VCArrayLen(vc1) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
+      assume (forall j: int :: 0 <= j ==> VCArrayGet(vc1, j) == VCArrayGet(shadow.VC[v2], j));
+  } else {
+      assume vc1 == shadow.VC[v2];
+  }
 
-    // Use the same strategy as in Copy's atomic spec.
-    if (*) {
-        assume VCRepOk(vc1);
-        assume VCArrayLen(vc1) == max(VCArrayLen(shadow.VC[v1]),VCArrayLen(shadow.VC[v2]));
-        assume (forall j: int :: 0 <= j ==> VCArrayGet(vc1, j) == VCArrayGet(shadow.VC[v2], j));
-    } else {
-        assume vc1 == shadow.VC[v2];
-    }
+  assume VCRepOk(vc2);
+  assume VCArrayLen(vc2) == max(VCArrayLen(vc2), tid->val + 1);
+  assume (forall j: int :: 0 <= j && j != tid->val ==> VCArrayGet(vc2, j) == VCArrayGet(shadow.VC[v2], j));
+  assume VCArrayGet(vc2, tid->val) == EpochInc(VCArrayGet(shadow.VC[v2], tid->val));
 
-    assume VCRepOk(vc2);
-    assume VCArrayLen(vc2) == max(VCArrayLen(vc2), tid->val + 1);
-    assume (forall j: int :: 0 <= j && j != tid->val ==> VCArrayGet(vc2, j) == VCArrayGet(shadow.VC[v2], j));
-    assume VCArrayGet(vc2, tid->val) == EpochInc(VCArrayGet(shadow.VC[v2], tid->val));
-
-    shadow.VC[v1] := vc1;
-    shadow.VC[v2] := vc2;
+  shadow.VC[v1] := vc1;
+  shadow.VC[v2] := vc2;
 }
 
 yield procedure {:layer 20} Release({:linear} tid: One Tid, l: Lock)
@@ -665,50 +689,50 @@ ensures call Yield_VCPreserved_20(tid, ShadowableTid(tid->val), ShadowableLock(l
 
 atomic action {:layer 21,30} AtomicWrite({:linear} tid: One Tid, x : Var) returns (ok : bool)
 modifies sx.W;
+asserts ValidTid(tid->val);
 {
-             var st : Shadowable;
-             var sx : Shadowable;
+  var st : Shadowable;
+  var sx : Shadowable;
 
-             assert ValidTid(tid->val);
-             st := ShadowableTid(tid->val);
-             sx := ShadowableVar(x);
-             goto WriteFastPath, WriteExclusive, WritedShared, WriteWriteRace, ReadWriteRace, SharedWriteRace;
-          WriteFastPath:
-             ok := true;
-             assume sx.W[x] == VCArrayGet(shadow.VC[st], tid->val);
-             return;
-          WriteExclusive:
-             ok := true;
-             assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
-             assume sx.R[x] != SHARED;
-             assume EpochLeq(sx.R[x], VCArrayGet(shadow.VC[st], sx.R[x]->tid));
-             sx.W[x] := VCArrayGet(shadow.VC[st], tid->val);
-             return;
-          WritedShared:
-             ok := true;
-             assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
-             assume sx.R[x] == SHARED;
-             assume (forall j : int ::
-                      0 <= j && j < max(VCArrayLen(shadow.VC[sx]), VCArrayLen(shadow.VC[st])) ==>
-                      EpochLeq(VCArrayGet(shadow.VC[sx], j), VCArrayGet(shadow.VC[st], j)));
-             sx.W[x] := VCArrayGet(shadow.VC[st], tid->val);
-             return;
-          WriteWriteRace:
-             ok := false;
-             assume !EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
-             return;
-          ReadWriteRace:
-             ok := false;
-             assume sx.R[x] != SHARED;
-             assume !EpochLeq(sx.R[x], VCArrayGet(shadow.VC[st], sx.R[x]->tid));
-             return;
-          SharedWriteRace:
-             ok := false;
-             assume sx.R[x] == SHARED;
-             assume !(forall j : int ::
-                      0 <= j && j < max(VCArrayLen(shadow.VC[st]),VCArrayLen(shadow.VC[sx])) ==>
-                      EpochLeq(VCArrayGet(shadow.VC[sx], j), VCArrayGet(shadow.VC[st], j)));
-             return;
+  st := ShadowableTid(tid->val);
+  sx := ShadowableVar(x);
+  goto WriteFastPath, WriteExclusive, WritedShared, WriteWriteRace, ReadWriteRace, SharedWriteRace;
+  WriteFastPath:
+      ok := true;
+      assume sx.W[x] == VCArrayGet(shadow.VC[st], tid->val);
+      return;
+  WriteExclusive:
+      ok := true;
+      assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
+      assume sx.R[x] != SHARED;
+      assume EpochLeq(sx.R[x], VCArrayGet(shadow.VC[st], sx.R[x]->tid));
+      sx.W[x] := VCArrayGet(shadow.VC[st], tid->val);
+      return;
+  WritedShared:
+      ok := true;
+      assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
+      assume sx.R[x] == SHARED;
+      assume (forall j : int ::
+              0 <= j && j < max(VCArrayLen(shadow.VC[sx]), VCArrayLen(shadow.VC[st])) ==>
+              EpochLeq(VCArrayGet(shadow.VC[sx], j), VCArrayGet(shadow.VC[st], j)));
+      sx.W[x] := VCArrayGet(shadow.VC[st], tid->val);
+      return;
+  WriteWriteRace:
+      ok := false;
+      assume !EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
+      return;
+  ReadWriteRace:
+      ok := false;
+      assume sx.R[x] != SHARED;
+      assume !EpochLeq(sx.R[x], VCArrayGet(shadow.VC[st], sx.R[x]->tid));
+      return;
+  SharedWriteRace:
+      ok := false;
+      assume sx.R[x] == SHARED;
+      assume !(forall j : int ::
+              0 <= j && j < max(VCArrayLen(shadow.VC[st]),VCArrayLen(shadow.VC[sx])) ==>
+              EpochLeq(VCArrayGet(shadow.VC[sx], j), VCArrayGet(shadow.VC[st], j)));
+      return;
 }
 
 yield procedure {:layer 20} Write({:linear} tid: One Tid, x : Var) returns (ok : bool)
@@ -770,52 +794,52 @@ preserves call Yield_FTPreserved_20(tid, old(shadow.Lock), old(shadow.VC), old(s
 
 atomic action {:layer 21,30} AtomicRead({:linear} tid: One Tid, x : Var) returns (ok : bool)
 modifies sx.R, shadow.VC;
+asserts ValidTid(tid->val);
+asserts tid->val != nil && tid->val >= 0;
 {
-             var st : Shadowable;
-             var sx : Shadowable;
+    var st : Shadowable;
+    var sx : Shadowable;
 
-             assert ValidTid(tid->val);
-             assert tid->val != nil && tid->val >= 0;
-             st := ShadowableTid(tid->val);
-             sx := ShadowableVar(x);
-             goto ReadSameEpoch, ReadSharedSameEpoch, ReadExclusive, ReadShared, ReadShare, WriteReadRace;
-          ReadSameEpoch:
-             ok := true;
-             assume sx.R[x] == VCArrayGet(shadow.VC[st], tid->val);
-             return;
-          ReadSharedSameEpoch:
-             ok := true;
-             assume sx.R[x] == SHARED;
-             assume VCArrayGet(shadow.VC[sx], tid->val) == VCArrayGet(shadow.VC[st], tid->val);
-             return;
-          ReadExclusive:
-             ok := true;
-             assume sx.R[x] != SHARED;
-             assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
-             assume EpochLeq(sx.R[x], VCArrayGet(shadow.VC[st], sx.R[x]->tid));
-             sx.R[x] := VCArrayGet(shadow.VC[st], tid->val);
-             return;
-          ReadShared:
-             ok := true;
-             assume sx.R[x] == SHARED;
-             assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
-             shadow.VC[sx][tid->val] := VCArrayGet(shadow.VC[st], tid->val);
-             shadow.VC[sx] := VCArraySetLen(shadow.VC[sx], max(VCArrayLen(shadow.VC[sx]), tid->val + 1));
-             return;
-          ReadShare:
-             assume sx.R[x] != SHARED;
-             assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
-             shadow.VC[sx] := VC.bottom();
-             shadow.VC[sx][sx.R[x]->tid] := sx.R[x];
-             shadow.VC[sx][tid->val] := VCArrayGet(shadow.VC[st], tid->val);
-             shadow.VC[sx] := VCArraySetLen(shadow.VC[sx], max(sx.R[x]->tid + 1, tid->val + 1));
-             sx.R[x] := SHARED;
-             ok := true;
-             return;
-          WriteReadRace:
-             ok := false;
-             assume !EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
-             return;
+    st := ShadowableTid(tid->val);
+    sx := ShadowableVar(x);
+    goto ReadSameEpoch, ReadSharedSameEpoch, ReadExclusive, ReadShared, ReadShare, WriteReadRace;
+  ReadSameEpoch:
+      ok := true;
+      assume sx.R[x] == VCArrayGet(shadow.VC[st], tid->val);
+      return;
+  ReadSharedSameEpoch:
+      ok := true;
+      assume sx.R[x] == SHARED;
+      assume VCArrayGet(shadow.VC[sx], tid->val) == VCArrayGet(shadow.VC[st], tid->val);
+      return;
+  ReadExclusive:
+      ok := true;
+      assume sx.R[x] != SHARED;
+      assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
+      assume EpochLeq(sx.R[x], VCArrayGet(shadow.VC[st], sx.R[x]->tid));
+      sx.R[x] := VCArrayGet(shadow.VC[st], tid->val);
+      return;
+  ReadShared:
+      ok := true;
+      assume sx.R[x] == SHARED;
+      assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
+      shadow.VC[sx][tid->val] := VCArrayGet(shadow.VC[st], tid->val);
+      shadow.VC[sx] := VCArraySetLen(shadow.VC[sx], max(VCArrayLen(shadow.VC[sx]), tid->val + 1));
+      return;
+  ReadShare:
+      assume sx.R[x] != SHARED;
+      assume EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
+      shadow.VC[sx] := VC.bottom();
+      shadow.VC[sx][sx.R[x]->tid] := sx.R[x];
+      shadow.VC[sx][tid->val] := VCArrayGet(shadow.VC[st], tid->val);
+      shadow.VC[sx] := VCArraySetLen(shadow.VC[sx], max(sx.R[x]->tid + 1, tid->val + 1));
+      sx.R[x] := SHARED;
+      ok := true;
+      return;
+  WriteReadRace:
+      ok := false;
+      assume !EpochLeq(sx.W[x], VCArrayGet(shadow.VC[st], sx.W[x]->tid));
+      return;
 }
 
 yield procedure {:layer 20}
@@ -975,28 +999,30 @@ requires call Yield_ThreadState_30(tid);
 
 yield procedure {:layer 0} ReleaseJoinLock({:linear} tid: One Tid, uid: Tid);
 refines atomic action {:layer 1,30} AtomicReleaseJoinLock
+asserts ValidTid(tid->val);
+asserts ValidTid(uid);
+asserts tid->val != uid;
+asserts shadow.Lock[ShadowableTid(uid)] == tid->val;
 {
-    assert ValidTid(tid->val);
-    assert ValidTid(uid);
-    assert tid->val != uid;
-    assert shadow.Lock[ShadowableTid(uid)] == tid->val;
-    shadow.Lock[ShadowableTid(uid)] := nil;
+  shadow.Lock[ShadowableTid(uid)] := nil;
 }
+
 yield procedure {:layer 0} ChooseThreadToJoin({:linear} tid: One Tid) returns (uid: Tid);
 refines atomic action {:layer 1,30} AtomicChooseThreadToJoin
+asserts thread.State[tid->val] == RUNNING() && ValidTid(tid->val);
 {
-    assert thread.State[tid->val] == RUNNING() && ValidTid(tid->val);
     assume tid->val != uid;
     assume thread.State[uid] == STOPPED() && ValidTid(uid);
     assume shadow.Lock[ShadowableTid(uid)] == nil;
     shadow.Lock[ShadowableTid(uid)] := tid->val;
     thread.HasJoined[tid->val, uid] := true;
 }
+
 yield procedure {:layer 0} AllocTid({:linear} tid: One Tid) returns (uid: Tid);
 refines atomic action {:layer 1,30} AtomicAllocTid
+asserts thread.State[tid->val] == RUNNING() && ValidTid(tid->val);
+asserts (forall t: Tid :: thread.State[t] == UNUSED() ==> shadow.Lock[ShadowableTid(t)] == nil);
 {
-    assert thread.State[tid->val] == RUNNING() && ValidTid(tid->val);
-    assert (forall t: Tid :: thread.State[t] == UNUSED() ==> shadow.Lock[ShadowableTid(t)] == nil);
     assume tid->val != uid;
     assume thread.State[uid] == UNUSED() && ValidTid(uid);
     thread.State[uid] := NEW();
@@ -1004,34 +1030,38 @@ refines atomic action {:layer 1,30} AtomicAllocTid
     shadow.Lock[ShadowableTid(uid)] := tid->val;
     assume VCRepOk(shadow.VC[ShadowableTid(uid)]);
 }
+
 yield procedure {:layer 0} StartThread({:linear} tid: One Tid, uid: Tid);
 refines atomic action {:layer 1,30} AtomicStartThread
+asserts ValidTid(tid->val);
+asserts ValidTid(uid);
+asserts tid->val != uid;
+asserts shadow.Lock[ShadowableTid(uid)] == tid->val;
+asserts thread.State[uid] == NEW();
 {
-    assert ValidTid(tid->val);
-    assert ValidTid(uid);
-    assert tid->val != uid;
-    assert shadow.Lock[ShadowableTid(uid)] == tid->val;
-    assert thread.State[uid] == NEW();
     thread.State[uid] := RUNNING();
     shadow.Lock[ShadowableTid(uid)] := uid;
 }
+
 yield procedure {:layer 0} ChooseLockToAcquire({:linear} tid: One Tid) returns (l: Lock);
 refines atomic action {:layer 1,30} AtomicChooseLockToAcquire
+asserts ValidTid(tid->val);
 {
-    assert ValidTid(tid->val);
     assume shadow.Lock[ShadowableLock(l)] == nil;
     shadow.Lock[ShadowableLock(l)] := tid->val;
 }
+
 yield procedure {:layer 0} ChooseLockToRelease({:linear} tid: One Tid) returns (l: Lock);
 refines atomic action {:layer 1,30} AtomicChooseLockToRelease
+asserts ValidTid(tid->val);
 {
-    assert ValidTid(tid->val);
     assume shadow.Lock[ShadowableLock(l)] == tid->val;
 }
+
 yield procedure {:layer 0} ReleaseChosenLock({:linear} tid: One Tid, l: Lock);
 refines atomic action {:layer 1,30} AtomicReleaseChosenLock
+asserts ValidTid(tid->val);
+asserts shadow.Lock[ShadowableLock(l)] == tid->val;
 {
-    assert ValidTid(tid->val);
-    assert shadow.Lock[ShadowableLock(l)] == tid->val;
     shadow.Lock[ShadowableLock(l)] := nil;
 }

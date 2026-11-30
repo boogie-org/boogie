@@ -17,12 +17,14 @@ yield procedure {:layer 2} X2(a: int) returns ({:layer 1} b: int)
 }
 
 pure action B(x:int)
+asserts x >= 0;
 {
-  assert x >= 0;
 }
 
 yield procedure {:layer 1} Y1(x:int)
-refines atomic action {:layer 2} _ { assert x == 0; }
+refines atomic action {:layer 2} _
+asserts x == 0;
+{  }
 {
   call {:layer 1} B(x);
 }
@@ -31,4 +33,3 @@ yield procedure {:layer 2} Y2(x:int)
 {
   call {:layer 1} B(x);
 }
-

@@ -8,7 +8,9 @@ requires {:layer 1} arr[i] == 1;
     call foo(arr, i);
 }
 
-atomic action {:layer 1} FOO(arr: [int]int, i: int) {
+atomic action {:layer 1} FOO(arr: [int]int, i: int)
+asserts (forall x: int :: arr[x] == 1);
+{
     var x: int;
     x := i;
     havoc x;
