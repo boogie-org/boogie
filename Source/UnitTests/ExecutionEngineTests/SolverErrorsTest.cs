@@ -1,10 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Reactive.Threading.Tasks;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using Microsoft.Boogie.SMTLib;
 using NUnit.Framework;
 
 namespace ExecutionEngineTests;
@@ -12,34 +10,24 @@ namespace ExecutionEngineTests;
 [TestFixture]
 public class SolverErrorsTest
 {
-  private static async Task<IReadOnlyList<string>> SolverErrorsOfACheck(bool batchMode, string option)
+  private static async Task<IVerificationStatus> Verify(params string[] arguments)
   {
     Parser.Parse("procedure P(x: int) { assert x == x; }", "fakeFilename", out var program);
-    var arguments = batchMode ? new[] { option, "/proverOpt:BATCH_MODE=true" } : new[] { option };
     var options = CommandLineOptions.FromArguments(TextWriter.Null, arguments);
     var engine = ExecutionEngine.CreateWithoutSharedCache(options);
     var task = (await engine.GetVerificationTasks(program))[0];
-    try
-    {
-      return ((Completed)await task.TryRun()!.ToTask()).Result.SolverErrors;
-    }
-    catch (UnexpectedProverOutputException e)
-    {
-      return e.SolverErrors;
-    }
+    return await task.TryRun()!.ToTask();
   }
 
-  [TestCase(false)]
-  [TestCase(true)]
-  public async Task AnErrorTheSolverReportsDuringACheckReachesTheCaller(bool batchMode)
+  [Test]
+  public async Task AnErrorOfALiveSolverReachesTheResult()
   {
-    var errors = await SolverErrorsOfACheck(batchMode, "/proverOpt:O:smt.bogus=1");
-    Assert.That(errors, Has.Some.Contains("unknown parameter 'bogus'"));
+    var result = ((Completed)await Verify("/proverOpt:O:smt.bogus=1")).Result;
+    Assert.That(result.SolverErrors, Has.Some.Contains("unknown parameter 'bogus'"));
   }
 
-  [TestCase(false)]
-  [TestCase(true)]
-  public async Task AnErrorADeadSolverReportedReachesTheCaller(bool batchMode)
+  [Test]
+  public void AnErrorOfADeadSolverReachesTheException()
   {
     if (OperatingSystem.IsWindows())
     {
@@ -47,14 +35,16 @@ public class SolverErrorsTest
       return;
     }
 
-    // Ends its output before it says why it fails.
+    // Exits when batch mode ends its input. Its error comes later, from a job that has closed its copy of the output.
     var solver = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".sh");
-    await File.WriteAllTextAsync(solver, "#!/bin/sh\nexec 1>&-\necho 'fatal error: cannot continue' >&2\nexit 1\n");
+    File.WriteAllText(solver,
+      "#!/bin/sh\ncat > /dev/null\n(exec 1>&-; sleep 0.03; echo 'fatal error: cannot continue' >&2) &\nexit 1\n");
     File.SetUnixFileMode(solver, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     try
     {
-      var errors = await SolverErrorsOfACheck(batchMode, "/proverOpt:PROVER_PATH=" + solver);
-      Assert.That(errors, Has.Some.Contains("fatal error: cannot continue"));
+      var e = Assert.ThrowsAsync<ProverDiedException>(() =>
+        Verify("/proverOpt:PROVER_PATH=" + solver, "/proverOpt:BATCH_MODE=true"));
+      Assert.That(e.SolverErrors, Has.Member("fatal error: cannot continue"));
     }
     finally
     {

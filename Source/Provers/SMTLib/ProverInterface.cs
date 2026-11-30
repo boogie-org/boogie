@@ -154,15 +154,13 @@ public abstract class ProverInterface
       }
     }
 
-    /// <summary>
-    /// The errors the solver reported during the check this handler is for. Those it writes to its error output
-    /// arrive on another thread than the check, hence the concurrent queue.
-    /// </summary>
+    // Errors from the solver's error output arrive on another thread.
     public ConcurrentQueue<string> SolverErrors { get; } = new();
 
     public virtual void OnProverError(string message)
     {
-      SolverErrors.Enqueue(message);
+      // no-op by default.
+      //Errors are always printed to console by the prover
     }
 
     public virtual Absy Label2Absy(string label)
@@ -319,9 +317,6 @@ public class UnexpectedProverOutputException : ProverException
   {
   }
 
-  /// <summary>
-  /// The errors the solver reported during the check that failed.
-  /// </summary>
   public IReadOnlyList<string> SolverErrors { get; set; } = Array.Empty<string>();
 }
 

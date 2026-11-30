@@ -18,7 +18,7 @@ namespace Microsoft.Boogie.SMTLib
     private readonly SemaphoreSlim asyncLock = new(1);
     private TextWriter toProver;
     private bool writeFailed;
-    private readonly TaskCompletionSource errorOutputEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource errorOutputEnded = new();
     private readonly int smtProcessId;
     private static int smtProcessIdSeq = 0;
     private ConsoleCancelEventHandler cancelEvent;
@@ -239,8 +239,7 @@ namespace Microsoft.Boogie.SMTLib
           if (sexpParser.EndOfInput) {
             // The output can end before the exit shows.
             var exited = solver.WaitForExit(100);
-            if (exited)
-            {
+            if (exited) {
               // The error output of an exited solver can still be on its way to the error handler.
               errorOutputEnded.Task.Wait(100);
             }

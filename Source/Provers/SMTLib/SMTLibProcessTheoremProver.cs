@@ -553,6 +553,7 @@ namespace Microsoft.Boogie.SMTLib
       libOptions.OutputWriter.WriteLine("Prover error: " + errors);
 
       var handler = currentErrorHandler;
+      handler?.SolverErrors.Enqueue(errors.TrimEnd('\n'));
       handler?.OnProverError(errors);
       HadErrors = true;
     }

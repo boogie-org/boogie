@@ -357,7 +357,7 @@ namespace Microsoft.Boogie
       ProverTask = Check(descriptiveName, vc, cancellationToken, queryAxioms);
     }
 
-    public IReadOnlyList<string> SolverErrors => handler.SolverErrors.ToList();
+    internal IReadOnlyList<string> SolverErrors => handler.SolverErrors.ToList();
 
     public SolverOutcome ReadOutcome()
     {
