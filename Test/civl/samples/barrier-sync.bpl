@@ -26,8 +26,10 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} EnterBarrier({:linear_in} left: One (Tag Role));
 refines atomic action {:layer 1} _
+
+asserts left->val->val == Left();
 {
-    assert left->val->val == Left();
+
     call One_Put(parked, left);
     unparked := unparked - 1;
 }
@@ -35,11 +37,11 @@ refines atomic action {:layer 1} _
 yield procedure {:layer 0} TryLeaveBarrier({:linear} right: One (Tag Role))
     returns ({:linear} attempt: Option (One (Tag Role)));
 refines atomic action {:layer 1} _
+asserts right->val->val == Right();
+asserts Map_Contains(parked, LeftTicket(right));
 {
     var {:linear} left: One (Tag Role);
 
-    assert right->val->val == Right();
-    assert Map_Contains(parked, LeftTicket(right));
     if (barrier_on->val) {
         attempt := None();
     } else {

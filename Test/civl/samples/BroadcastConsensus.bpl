@@ -150,8 +150,10 @@ modifies values, usedPermissions, decision;
 }
 
 left action {:layer 2} BROADCAST({:linear_in} p: One Permission, i:pid)
+
+asserts IsPid(i) && p->val == Broadcast(i);
 {
-  assert IsPid(i) && p->val == Broadcast(i);
+
   assume {:add_to_pool "A", Broadcast(i)} true;
   values := values[value[i] := values[value[i]] + 1];
   call One_Put(usedPermissions, p);
@@ -170,7 +172,7 @@ requires {:layer 1} IsPid(i) && p->val == Broadcast(i);
   j := 1;
   while (j <= n)
   invariant {:layer 1} 1 <= j && j <= n+1;
-  invariant {:layer 1} channels == 
+  invariant {:layer 1} channels ==
     (lambda jj: pid :: (if IsPid(jj) && jj < j then MultisetPlus(old_channels[jj], MultisetSingleton(value[p->val->i])) else old_channels[jj]));
   {
     call send(v, j);
@@ -182,9 +184,11 @@ requires {:layer 1} IsPid(i) && p->val == Broadcast(i);
 
 left action {:layer 2} COLLECT({:linear_in} p: One Permission, i:pid)
 requires call CollectPre();
+
+asserts IsPid(i) && p->val == Collect(i);
 {
   var received_values:[val]int;
-  assert IsPid(i) && p->val == Collect(i);
+
   assume card(received_values) == n;
   assume MultisetSubsetEq(MultisetEmpty, received_values);
   assume MultisetSubsetEq(received_values, values);
@@ -233,8 +237,10 @@ refines both action {:layer 1} _
 
 yield procedure {:layer 0} set_decision({:linear_in} p: One Permission, d:val);
 refines both action {:layer 1} _
+
+asserts p->val is Collect;
 {
-  assert p->val is Collect;
+
   decision[p->val->i] := d;
   call One_Put(usedPermissions, p);
 }

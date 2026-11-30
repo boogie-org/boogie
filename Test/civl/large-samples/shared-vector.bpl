@@ -80,11 +80,14 @@ preserves call IntArrayDom();
 }
 
 atomic action {:layer 3} Atomic_IntArray_Read({:linear} tid: One Tid, loc_iv: Loc, i: int) returns (v: int)
+
+asserts Map_Contains(IntArrayPool, One(loc_iv));
+asserts Vec_Contains(Map_At(IntArrayPool, One(loc_iv)), i);
 {
   var vec: Vec int;
-  assert Map_Contains(IntArrayPool, One(loc_iv));
+
   vec := Map_At(IntArrayPool, One(loc_iv));
-  assert Vec_Contains(vec, i);
+
   v := Vec_Nth(vec, i);
 }
 yield procedure {:layer 2} IntArray_Read({:linear} tid: One Tid, loc_iv: Loc, i: int) returns (v: int)
@@ -107,11 +110,14 @@ preserves call Yield(loc_iv);
 
 atomic action {:layer 3} Atomic_IntArray_Write({:linear} tid: One Tid, loc_iv: Loc, i: int, v: int)
 modifies IntArrayPool;
+
+asserts Map_Contains(IntArrayPool, One(loc_iv));
+asserts Vec_Contains(Map_At(IntArrayPool, One(loc_iv)), i);
 {
   var vec: Vec int;
-  assert Map_Contains(IntArrayPool, One(loc_iv));
+
   vec := Map_At(IntArrayPool, One(loc_iv));
-  assert Vec_Contains(vec, i);
+
   vec := Vec_Update(vec, i, v);
   IntArrayPool := Map_Update(IntArrayPool, One(loc_iv), vec);
 }
@@ -137,11 +143,15 @@ preserves call Yield(loc_iv);
 
 atomic action {:layer 3} Atomic_IntArray_Swap({:linear} tid: One Tid, loc_iv: Loc, i: int, j: int)
 modifies IntArrayPool;
+
+asserts Map_Contains(IntArrayPool, One(loc_iv));
+asserts Vec_Contains(Map_At(IntArrayPool, One(loc_iv)), i) &&
+  Vec_Contains(Map_At(IntArrayPool, One(loc_iv)), j);
 {
   var vec: Vec int;
-  assert Map_Contains(IntArrayPool, One(loc_iv));
+
   vec := Map_At(IntArrayPool, One(loc_iv));
-  assert Vec_Contains(vec, i) && Vec_Contains(vec, j);
+
   vec := Vec_Swap(vec, i, j);
   IntArrayPool := Map_Update(IntArrayPool, One(loc_iv), vec);
 }
@@ -152,7 +162,7 @@ preserves call Yield(loc_iv);
 {
   var i': int;
   var j': int;
-  
+
   if (i == j) {
     return;
   }
@@ -177,11 +187,11 @@ requires {:layer 2} Map_Contains(IntArrayPoolLow, One(loc_iv));
 requires {:layer 2}
   (var intArray := Map_At(IntArrayPoolLow, One(loc_iv));
     (var mutexes, values := intArray->mutexes, intArray->values;
-      Map_Contains(mutexes, i) && Map_Contains(mutexes, j) && Map_Contains(values, i) && Map_Contains(values, j) && 
+      Map_Contains(mutexes, i) && Map_Contains(mutexes, j) && Map_Contains(values, i) && Map_Contains(values, j) &&
       Map_Contains(MutexPool, Map_At(mutexes, i)->val) && Map_Contains(MutexPool, Map_At(mutexes, j)->val)));
 ensures {:layer 2}
   (var intArray := Map_At(old(IntArrayPoolLow), One(loc_iv));
-    (var values := intArray->values; 
+    (var values := intArray->values;
       (var cell_int_i, cell_int_j := Map_At(values, i), Map_At(values, j);
         (var values' := Map_Update(Map_Update(values, i, cell_int_j), j, cell_int_i);
           IntArrayPoolLow == Map_Update(old(IntArrayPoolLow), One(loc_iv), IntArray(intArray->mutexes, values'))))));
@@ -202,10 +212,18 @@ ensures {:layer 2} MutexPool == old(MutexPool);
   call Locked_PutOwnedLocInt(tid, loc_iv, j, cell_int_i);
   call Mutex_Release(tid, loc_mutex_j);
   call Mutex_Release(tid, loc_mutex_i);
-} 
+}
 
 both action {:layer 2} Atomic_Locked_GetOwnedLocInt({:linear} tid: One Tid, loc_iv: Loc, i: int) returns ({:linear} cell_int: Cell Loc int)
 modifies IntArrayPoolLow;
+asserts Map_Contains(IntArrayPoolLow, One(loc_iv));
+// the following gate is added over Atomic_GetOwnedLocInt
+asserts (var intArray := Map_At(IntArrayPoolLow, One(loc_iv));
+          (var mutexes := intArray->mutexes; Map_Contains(mutexes, i) &&
+            (var mutex := Map_At(mutexes, i); Map_Contains(MutexPool, mutex->val) &&
+              Map_At(MutexPool, mutex->val) == Some(tid->val))));
+asserts (var intArray := Map_At(IntArrayPoolLow, One(loc_iv));
+          (var values := intArray->values; Map_Contains(values, i)));
 {
   var one_loc_iv: One Loc;
   var intvec: IntArray;
@@ -215,11 +233,6 @@ modifies IntArrayPoolLow;
   one_loc_iv := One(loc_iv);
   call intvec := Map_Get(IntArrayPoolLow, one_loc_iv);
   IntArray(mutexes, values) := intvec;
-
-  // the following lines are added over Atomic_GetOwnedLocInt
-  assert Map_Contains(MutexPool, Map_At(mutexes, i)->val);
-  assert Map_At(MutexPool, Map_At(mutexes, i)->val) == Some(tid->val);
-
   call cell_int := Map_Get(values, i);
   intvec := IntArray(mutexes, values);
   call Map_Put(IntArrayPoolLow, one_loc_iv, intvec);
@@ -232,6 +245,12 @@ refines Atomic_Locked_GetOwnedLocInt;
 
 both action {:layer 2} Atomic_Locked_PutOwnedLocInt({:linear} tid: One Tid, loc_iv: Loc, i: int, {:linear_in} cell_int: Cell Loc int)
 modifies IntArrayPoolLow;
+asserts Map_Contains(IntArrayPoolLow, One(loc_iv));
+// the following gate is added over Atomic_PutOwnedLocInt
+asserts (var intArray := Map_At(IntArrayPoolLow, One(loc_iv));
+          (var mutexes := intArray->mutexes; Map_Contains(mutexes, i) &&
+            (var mutex := Map_At(mutexes, i); Map_Contains(MutexPool, mutex->val) &&
+              Map_At(MutexPool, mutex->val) == Some(tid->val))));
 {
   var one_loc_iv: One Loc;
   var intvec: IntArray;
@@ -241,11 +260,6 @@ modifies IntArrayPoolLow;
   one_loc_iv := One(loc_iv);
   call intvec := Map_Get(IntArrayPoolLow, one_loc_iv);
   IntArray(mutexes, values) := intvec;
-
-  // the following lines are added over Atomic_PutOwnedLocInt
-  assert Map_Contains(MutexPool, Map_At(mutexes, i)->val);
-  assert Map_At(MutexPool, Map_At(mutexes, i)->val) == Some(tid->val);
-
   call Map_Put(values, i, cell_int);
   intvec := IntArray(mutexes, values);
   call Map_Put(IntArrayPoolLow, one_loc_iv, intvec);
@@ -258,6 +272,8 @@ refines Atomic_Locked_PutOwnedLocInt;
 
 yield procedure {:layer 0} GetLocMutex(loc_iv: Loc, i: int) returns (loc_mutex: Loc);
 refines right action {:layer 1, 2} _
+asserts Map_Contains(IntArrayPoolLow, One(loc_iv));
+asserts (var intArray := Map_At(IntArrayPoolLow, One(loc_iv)); Map_Contains(intArray->mutexes, i));
 {
   var one_loc_iv: One Loc;
   var intvec: IntArray;
@@ -277,6 +293,8 @@ refines right action {:layer 1, 2} _
 
 yield procedure {:layer 0} GetOwnedLocInt(loc_iv: Loc, i: int) returns ({:linear} cell_int: Cell Loc int);
 refines atomic action {:layer 1, 1} _
+asserts Map_Contains(IntArrayPoolLow, One(loc_iv));
+asserts (var intArray := Map_At(IntArrayPoolLow, One(loc_iv)); Map_Contains(intArray->values, i));
 {
   var one_loc_iv: One Loc;
   var intvec: IntArray;
@@ -293,6 +311,7 @@ refines atomic action {:layer 1, 1} _
 
 yield procedure {:layer 0} PutOwnedLocInt(loc_iv: Loc, i: int, {:linear_in} cell_int: Cell Loc int);
 refines atomic action {:layer 1, 1} _
+asserts Map_Contains(IntArrayPoolLow, One(loc_iv));
 {
   var one_loc_iv: One Loc;
   var intvec: IntArray;
@@ -327,16 +346,21 @@ refines right action {:layer 1, 2} _
 
 yield procedure {:layer 0} Mutex_Acquire({:linear} tid: One Tid, loc_l: Loc);
 refines right action {:layer 1, 2} _
+
+asserts Map_Contains(MutexPool, loc_l);
 {
-  assert Map_Contains(MutexPool, loc_l);
+
   assume Map_At(MutexPool, loc_l) == None();
   MutexPool := Map_Update(MutexPool, loc_l, Some(tid->val));
 }
 
 yield procedure {:layer 0} Mutex_Release({:linear} tid: One Tid, loc_l: Loc);
 refines left action {:layer 1, 2} _
+
+asserts Map_Contains(MutexPool, loc_l);
+asserts Map_At(MutexPool, loc_l) == Some(tid->val);
 {
-  assert Map_Contains(MutexPool, loc_l);
-  assert Map_At(MutexPool, loc_l) == Some(tid->val);
+
+
   MutexPool := Map_Update(MutexPool, loc_l, None());
 }

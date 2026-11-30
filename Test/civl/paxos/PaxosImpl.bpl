@@ -170,12 +170,16 @@ ensures {:layer 2} (forall n: Node, r': Round:: Set_Contains(joinAcceptPerms, On
 
 yield procedure {:layer 1} UpdateStatusToProposed(
   r: Round, v: Value, {:layer 1}{:linear} roundPermission: One Permission, {:layer 1}{:linear} votePermissions: UnitMap (One Permission))
-refines left action {:layer 2} _ {
-  assert Round(r) && roundPermission->val == RoundPerm(r) && votePermissions->dom == VotePermissions(r);
-  assert voteInfo[r] == MapConst(false);
-  assert status[r] == Inactive();
+refines left action {:layer 2} _
+asserts Round(r) && roundPermission->val == RoundPerm(r) && votePermissions->dom == VotePermissions(r);
+asserts voteInfo[r] == MapConst(false);
+asserts status[r] == Inactive();
+{
+
+
+
   status[r] := Proposed(v);
-} 
+}
 {
   call {:layer 1} Assert(voteInfo[r] == MapConst(false));
   call {:layer 1} status := Copy(status[r := Proposed(v)]);
@@ -258,7 +262,7 @@ ensures {:layer 2} (forall p: One Permission:: Set_Contains(voteAcceptPerms, p) 
   var n: int;
   var voteResponse: VoteResponse;
   var {:layer 2} votePerms': [One Permission]bool;
-  
+
   n := 0;
   count := 0;
   votePerms' := votePerms;
@@ -289,9 +293,12 @@ ensures {:layer 2} (forall p: One Permission:: Set_Contains(voteAcceptPerms, p) 
 }
 
 yield procedure {:layer 1} UpdateStatusToDecided(r: Round, {:layer 1}{:linear} roundPermission: One Permission, v: Value)
-refines left action {:layer 2} _ {
-  assert Round(r) && roundPermission->val == RoundPerm(r);
-  assert status[r] == Proposed(v);
+refines left action {:layer 2} _
+asserts Round(r) && roundPermission->val == RoundPerm(r);
+asserts status[r] == Proposed(v);
+{
+
+
   status[r] := Decided(v);
 }
 {
@@ -422,6 +429,9 @@ refines left action {:layer 1} _
 
 pure action SplitPermissions(r: Round, {:linear_in} allRoundPermissions: UnitMap (One Permission))
 returns ({:linear} roundPermission: One Permission, {:linear} joinPermissions: UnitMap (One Permission), {:linear} votePermissions: UnitMap (One Permission))
+asserts Map_Contains(allRoundPermissions, One(RoundPerm(r)));
+asserts Set_IsSubset(JoinPermissions(r), allRoundPermissions->dom);
+asserts Set_IsSubset(VotePermissions(r), allRoundPermissions->dom);
 {
   var ps: UnitMap (One Permission);
 
@@ -434,6 +444,7 @@ returns ({:linear} roundPermission: One Permission, {:linear} joinPermissions: U
 
 pure action MovePermission(p: Permission, {:linear_in} from: UnitMap (One Permission), {:linear_in} to: UnitMap (One Permission))
 returns ({:linear} from': UnitMap (One Permission), {:linear} to': UnitMap (One Permission))
+asserts Map_Contains(from, One(p));
 {
   var one_p: One Permission;
 

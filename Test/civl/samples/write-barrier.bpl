@@ -43,8 +43,10 @@ refines AtomicWriteBarrier;
 
 atomic action {:layer 2,3} AtomicWriteBarrier({:linear} tid: One Tid)
 modifies Color;
+
+asserts tid->val != nil;
 {
-  assert tid->val != nil;
+
   if (WhiteOrLighter(Color)) {
     Color := GRAY();
   }
@@ -52,33 +54,44 @@ modifies Color;
 
 yield procedure {:layer 0} AcquireLock({:linear} tid: One Tid);
 refines right action {:layer 1,1} AtomicAcquireLock
+
+asserts tid->val != nil;
 {
-  assert tid->val != nil;
+
   assume lock == nil;
   lock := tid->val;
 }
 
 yield procedure {:layer 0} ReleaseLock({:linear} tid: One Tid);
 refines left action {:layer 1,1} AtomicReleaseLock
+
+asserts tid->val != nil;
+asserts lock == tid->val;
 {
-  assert tid->val != nil;
-  assert lock == tid->val;
+
+
   lock := nil;
 }
 
 yield procedure {:layer 0} SetColorLocked({:linear} tid: One Tid, newCol:int);
 refines atomic action {:layer 1,1} AtomicSetColorLocked
+
+asserts tid->val != nil;
+asserts lock == tid->val;
 {
-  assert tid->val != nil;
-  assert lock == tid->val;
+
+
   Color := newCol;
 }
 
 yield procedure {:layer 0} GetColorLocked({:linear} tid: One Tid) returns (col:int);
 refines both action {:layer 1,1} AtomicGetColorLocked
+
+asserts tid->val != nil;
+asserts lock == tid->val;
 {
-  assert tid->val != nil;
-  assert lock == tid->val;
+
+
   col := Color;
 }
 

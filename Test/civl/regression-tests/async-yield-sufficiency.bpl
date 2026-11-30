@@ -23,8 +23,10 @@ modifies x;
 }
 
 atomic action {:layer 1} ASSERTION()
+
+asserts x == 0;
 {
-  assert x == 0;
+
 }
 
 yield procedure {:layer 0} write();

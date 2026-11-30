@@ -15,7 +15,9 @@ requires call Inv();
 
 left action {:layer 1} Blah({:linear} x: One int)
 requires call Inv();
+
+asserts x->val == 0;
 {
-    assert x->val == 0;
+
     g := 1;
 }

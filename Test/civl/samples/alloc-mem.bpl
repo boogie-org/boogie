@@ -82,8 +82,10 @@ preserves call Yield();
 }
 
 both action {:layer 2} atomic_Read ({:linear} l: Cell int int, i: int) returns (o: int)
+
+asserts l->key == One(i);
 {
-  assert l->key == One(i);
+
   o := l->val;
 }
 
@@ -119,6 +121,7 @@ ensures call YieldMem(l', i);
 
 pure action AllocLinear (i: int, {:linear_in} pool: UnitMap (One int))
   returns ({:linear} l: Cell int int, {:linear} pool': UnitMap (One int))
+asserts Map_Contains(pool, One(i));
 {
   var one_i: One int;
   pool' := pool;

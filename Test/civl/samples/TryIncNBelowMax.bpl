@@ -41,7 +41,7 @@ refines atomic action {:layer 2} _
 
     call n := Read();
     if (n >= max) {
-        ok := false; 
+        ok := false;
         return;
     }
 
@@ -63,25 +63,29 @@ ensures {:layer 1} limit >= 0;
 yield procedure {:layer 1} BackgroundMaintenance()
 preserves call Yield1();
 {
-    assert {:layer 1} count <= max; 
+    assert {:layer 1} count <= max;
 }
 
 yield procedure {:layer 0} CAS(prev: int, next: int) returns (status: bool);
 refines atomic action {:layer 1} _
+
+asserts prev < max;
 {
-    assert prev < max; 
-    status := (count == prev); 
+
+    status := (count == prev);
 
     if (status) {
         count := next;
         status := true;
-    } 
+    }
 }
 
 yield procedure {:layer 0} Read() returns (val: int);
 refines atomic action {:layer 1} _
+
+asserts count <= max;
 {
-    assert count <= max;
+
     val := count;
 }
 
