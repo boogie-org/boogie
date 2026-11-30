@@ -155,8 +155,8 @@ namespace Microsoft.Boogie.SMTLib
     }
 
     public override async Task PingPong() {
-      await asyncLock.WaitAsync();
       try {
+        await asyncLock.WaitAsync();
         Send(PingRequest);
         while (true) {
           var response = await GetProverResponse();
