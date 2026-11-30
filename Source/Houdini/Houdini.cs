@@ -5,6 +5,7 @@ using VC;
 using System.IO;
 using Microsoft.Boogie.GraphUtil;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Microsoft.Boogie.Houdini
@@ -885,7 +886,7 @@ namespace Microsoft.Boogie.Houdini
       return nonCandidateErrors.Count > 0;
     }
 
-    protected async Task FlushWorkList(int stage, IReadOnlyList<int> completedStages)
+    protected async Task FlushWorkList(int stage, IReadOnlyList<int> completedStages, CancellationToken cancellationToken)
     {
       this.NotifyFlushStart();
       while (currentHoudiniState.WorkQueue.Count > 0)
@@ -896,7 +897,7 @@ namespace Microsoft.Boogie.Houdini
         this.NotifyImplementation(currentHoudiniState.Implementation);
 
         houdiniSessions.TryGetValue(currentHoudiniState.Implementation, out var session);
-        var (outcome, errors) = await TryCatchVerify(session, stage, completedStages);
+        var (outcome, errors) = await TryCatchVerify(session, stage, completedStages, cancellationToken);
         UpdateHoudiniOutcome(currentHoudiniState.Outcome, currentHoudiniState.Implementation, outcome, errors);
         this.NotifyOutcome(outcome);
 
@@ -1154,7 +1155,8 @@ namespace Microsoft.Boogie.Houdini
 
     public async Task<HoudiniOutcome> PerformHoudiniInference(int stage = 0,
       IReadOnlyList<int> completedStages = null,
-      Dictionary<string, bool> initialAssignment = null)
+      Dictionary<string, bool> initialAssignment = null,
+      CancellationToken cancellationToken = default)
     {
       this.NotifyStart(program, houdiniConstants.Count);
 
@@ -1183,7 +1185,7 @@ namespace Microsoft.Boogie.Houdini
         this.NotifyImplementation(currentHoudiniState.Implementation);
 
         this.houdiniSessions.TryGetValue(currentHoudiniState.Implementation, out var session);
-        await HoudiniVerifyCurrent(session, stage, completedStages);
+        await HoudiniVerifyCurrent(session, stage, completedStages, cancellationToken);
       }
 
       this.NotifyEnd(true);
@@ -1493,10 +1495,11 @@ namespace Microsoft.Boogie.Houdini
       return null;
     }
 
-    private async Task<(SolverOutcome, List<Counterexample> errors)> TryCatchVerify(HoudiniSession session, int stage, IReadOnlyList<int> completedStages)
+    private async Task<(SolverOutcome, List<Counterexample> errors)> TryCatchVerify(HoudiniSession session, int stage, IReadOnlyList<int> completedStages,
+      CancellationToken cancellationToken)
     {
       try {
-        return await session.Verify(proverInterface, GetAssignmentWithStages(stage, completedStages), GetErrorLimit());
+        return await session.Verify(proverInterface, GetAssignmentWithStages(stage, completedStages), GetErrorLimit(), cancellationToken);
       }
       catch (UnexpectedProverOutputException upo)
       {
@@ -1541,14 +1544,15 @@ namespace Microsoft.Boogie.Houdini
       return result;
     }
 
-    private async Task HoudiniVerifyCurrent(HoudiniSession session, int stage, IReadOnlyList<int> completedStages)
+    private async Task HoudiniVerifyCurrent(HoudiniSession session, int stage, IReadOnlyList<int> completedStages,
+      CancellationToken cancellationToken)
     {
       while (true)
       {
         this.NotifyAssignment(currentHoudiniState.Assignment);
 
         //check the VC with the current assignment
-        var (outcome, errors) = await TryCatchVerify(session, stage, completedStages);
+        var (outcome, errors) = await TryCatchVerify(session, stage, completedStages, cancellationToken);
         this.NotifyOutcome(outcome);
 
         DebugRefutedCandidates(currentHoudiniState.Implementation, errors);
@@ -1574,7 +1578,7 @@ namespace Microsoft.Boogie.Houdini
 
           foreach (var refutedAnnotation in refutedAnnotations)
           {
-            await session.Explain(proverInterface, currentHoudiniState.Assignment, refutedAnnotation.Constant);
+            await session.Explain(proverInterface, currentHoudiniState.Assignment, refutedAnnotation.Constant, cancellationToken);
           }
         }
 
@@ -1585,7 +1589,7 @@ namespace Microsoft.Boogie.Houdini
           // abort
           currentHoudiniState.WorkQueue.Dequeue();
           this.NotifyDequeue();
-          await FlushWorkList(stage, completedStages);
+          await FlushWorkList(stage, completedStages, cancellationToken);
           return;
         }
 
@@ -1593,7 +1597,7 @@ namespace Microsoft.Boogie.Houdini
         {
           if (Options.UseUnsatCoreForContractInfer && outcome == SolverOutcome.Valid)
           {
-            await session.UpdateUnsatCore(proverInterface, currentHoudiniState.Assignment);
+            await session.UpdateUnsatCore(proverInterface, currentHoudiniState.Assignment, cancellationToken);
           }
 
           currentHoudiniState.WorkQueue.Dequeue();

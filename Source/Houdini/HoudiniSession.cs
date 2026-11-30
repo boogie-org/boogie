@@ -256,8 +256,10 @@ namespace Microsoft.Boogie.Houdini
     public async Task<(SolverOutcome, List<Counterexample> errors)> Verify(
       ProverInterface proverInterface,
       Dictionary<Variable, bool> assignment,
-      int errorLimit)
+      int errorLimit,
+      CancellationToken cancellationToken)
     {
+      cancellationToken.ThrowIfCancellationRequested();
       collector.Examples.Clear();
 
       if (Options.Trace)
@@ -268,7 +270,7 @@ namespace Microsoft.Boogie.Houdini
       DateTime now = DateTime.UtcNow;
 
       VCExpr vc = proverInterface.VCExprGen.Implies(BuildAxiom(proverInterface, assignment), conjecture);
-      var proverOutcome = await proverInterface.Check(Description, vc, handler, errorLimit, CancellationToken.None);
+      var proverOutcome = await proverInterface.Check(Description, vc, handler, errorLimit, cancellationToken);
 
       double queryTime = (DateTime.UtcNow - now).TotalSeconds;
       stats.proverTime += queryTime;
@@ -284,7 +286,7 @@ namespace Microsoft.Boogie.Houdini
 
     // MAXSAT
     public async Task Explain(ProverInterface proverInterface,
-      Dictionary<Variable, bool> assignment, Variable refutedConstant)
+      Dictionary<Variable, bool> assignment, Variable refutedConstant, CancellationToken cancellationToken)
     {
       Contract.Assert(houdini.Options.ExplainHoudini);
 
@@ -391,16 +393,13 @@ namespace Microsoft.Boogie.Houdini
 
       DateTime now = DateTime.UtcNow;
 
-      var el = Options.ErrorLimit;
-      Options.ErrorLimit = 1;
-
       var outcome = SolverOutcome.Undetermined;
 
       do
       {
         hardAssumptions.Add(controlExprNoop);
         (outcome, var unsatisfiedSoftAssumptions) = await proverInterface.CheckAssumptions(hardAssumptions, softAssumptions,
-          handler, CancellationToken.None);
+          handler, cancellationToken);
         hardAssumptions.RemoveAt(hardAssumptions.Count - 1);
 
         if (outcome == SolverOutcome.TimeOut || outcome == SolverOutcome.OutOfMemory ||
@@ -435,7 +434,7 @@ namespace Microsoft.Boogie.Houdini
         }
 
         (outcome, var unsatisfiedSoftAssumptions2) = await proverInterface.CheckAssumptions(hardAssumptions, softAssumptions2,
-          handler, CancellationToken.None);
+          handler, cancellationToken);
 
         if (outcome == SolverOutcome.TimeOut || outcome == SolverOutcome.OutOfMemory ||
             outcome == SolverOutcome.OutOfResource || outcome == SolverOutcome.Undetermined)
@@ -475,8 +474,6 @@ namespace Microsoft.Boogie.Houdini
           "TimeOut", Description);
       }
 
-      Options.ErrorLimit = el;
-
       double queryTime = (DateTime.UtcNow - now).TotalSeconds;
       stats.proverTime += queryTime;
       stats.numProverQueries++;
@@ -486,7 +483,7 @@ namespace Microsoft.Boogie.Houdini
       }
     }
 
-    public async Task UpdateUnsatCore(ProverInterface proverInterface, Dictionary<Variable, bool> assignment)
+    public async Task UpdateUnsatCore(ProverInterface proverInterface, Dictionary<Variable, bool> assignment, CancellationToken cancellationToken)
     {
       DateTime now = DateTime.UtcNow;
 
@@ -516,7 +513,7 @@ namespace Microsoft.Boogie.Houdini
         assumptionExprs.Add(exprTranslator.LookupVariable(v));
       }
 
-      (SolverOutcome tmp, var unsatCore) = await proverInterface.CheckAssumptions(assumptionExprs, handler, CancellationToken.None);
+      (SolverOutcome tmp, var unsatCore) = await proverInterface.CheckAssumptions(assumptionExprs, handler, cancellationToken);
       System.Diagnostics.Debug.Assert(tmp == SolverOutcome.Valid);
       unsatCoreSet = new HashSet<Variable>();
       foreach (int i in unsatCore)

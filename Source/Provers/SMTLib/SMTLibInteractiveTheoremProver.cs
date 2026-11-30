@@ -840,7 +840,7 @@ namespace Microsoft.Boogie.SMTLib
           }
 
           PrepareCommon();
-          outcome = await CheckSat(cancellationToken, libOptions.ErrorLimit);
+          outcome = await CheckSat(cancellationToken, errorLimit: 1);
           if (outcome != SolverOutcome.Valid)
           {
             break;

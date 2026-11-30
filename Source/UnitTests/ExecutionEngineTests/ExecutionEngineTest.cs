@@ -367,6 +367,37 @@ Boogie program verifier finished with 0 verified, 1 error
     Assert.AreEqual("Cancelled: verification did not finish." + Environment.NewLine, writer.ToString());
   }
 
+  [TestCase(1, "-contractInfer")]
+  [TestCase(2, "-contractInfer", "-useUnsatCoreForContractInfer")]
+  public async Task HoudiniCancelledDuringACheckStops(int cancellingCheckSat, params string[] arguments) {
+    var solver = new CancelsTheRunAtCheckSatSolver(cancellingCheckSat);
+    var options = CommandLineOptions.FromArguments(TextWriter.Null, arguments);
+    options.CreateSolver = (_, _) => solver;
+    var engine = ExecutionEngine.CreateWithoutSharedCache(options);
+    Assert.AreEqual(0, Parser.Parse("procedure Foo(x: int) { assert true; }", "fakeFilename1", out var program));
+
+    var writer = new StringWriter();
+    var success = await engine.ProcessProgram(writer, program, "fakeFilename1", cancellationToken: solver.Run.Token)
+      .WaitAsync(TimeSpan.FromSeconds(10));
+    Assert.IsFalse(success);
+    Assert.AreEqual("Cancelled: verification did not finish." + Environment.NewLine, writer.ToString());
+    Assert.IsTrue(solver.Closed);
+  }
+
+  [Test]
+  public async Task HoudiniCancelledDuringACheckWhoseSolverErrsStops() {
+    var solver = new ErrsAndCancelsTheRunSolver();
+    var options = CommandLineOptions.FromArguments(TextWriter.Null, "-contractInfer");
+    options.CreateSolver = (_, _) => solver;
+    var engine = ExecutionEngine.CreateWithoutSharedCache(options);
+    Assert.AreEqual(0, Parser.Parse("procedure Foo(x: int) { assert true; } procedure Bar(x: int) { assert true; }",
+      "fakeFilename1", out var program));
+
+    var writer = new StringWriter();
+    Assert.IsFalse(await engine.ProcessProgram(writer, program, "fakeFilename1", cancellationToken: solver.Run.Token));
+    Assert.AreEqual("Cancelled: verification did not finish." + Environment.NewLine, writer.ToString());
+  }
+
   [Test]
   public async Task RunCancelRunCancel() {
     var options = CommandLineOptions.FromArguments(TextWriter.Null);
@@ -676,6 +707,42 @@ procedure easy() ensures 1 + 1 == 0; {
     engine.CoalesceBlocks(program);
     engine.Inline(program);
     return program;
+  }
+
+  private class CancelsTheRunAtCheckSatSolver : NoopSolver {
+    private readonly int cancellingCheckSat;
+    private int checkSats;
+    public CancellationTokenSource Run { get; } = new();
+    public bool Closed { get; private set; }
+
+    public CancelsTheRunAtCheckSatSolver(int cancellingCheckSat) {
+      this.cancellingCheckSat = cancellingCheckSat;
+    }
+
+    public override Task<SExpr> SendRequest(string request, CancellationToken cancellationToken = default) {
+      if (request != "(check-sat)") {
+        return base.SendRequest(request, cancellationToken);
+      }
+      if (++checkSats < cancellingCheckSat) {
+        return Task.FromResult(new SExpr("unsat"));
+      }
+      Run.Cancel();
+      return new TaskCompletionSource<SExpr>().Task.WaitAsync(cancellationToken);
+    }
+
+    public override void Close() {
+      Closed = true;
+    }
+  }
+
+  private class ErrsAndCancelsTheRunSolver : NoopSolver {
+    public CancellationTokenSource Run { get; } = new();
+    public override event Action<string> ErrorHandler;
+
+    public override void NewProblem(string descriptiveName) {
+      ErrorHandler?.Invoke("error");
+      Run.Cancel();
+    }
   }
 
   private class BlockedSendHarness {
