@@ -34,12 +34,12 @@ public class CheckerPoolTest {
   [Test]
   public async Task FindCheckerForFailsOnceThePoolIsDisposed() {
     var pool = CreatePool(() => new NoopSolver());
-    await pool.FindCheckerFor(null, null, CancellationToken.None);
-    var waiting = pool.FindCheckerFor(null, null, CancellationToken.None);
+    var checker = await pool.FindCheckerFor(null, null, CancellationToken.None);
+    var first = pool.FindCheckerFor(null, null, CancellationToken.None);
+    var second = pool.FindCheckerFor(null, null, CancellationToken.None);
     pool.Dispose();
-    Assert.ThrowsAsync<ObjectDisposedException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(5)));
-    Assert.ThrowsAsync<ObjectDisposedException>(() =>
-      pool.FindCheckerFor(null, null, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5)));
+    await checker.GoBackToIdle();
+    Assert.ThrowsAsync<ObjectDisposedException>(() => Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(5)));
   }
 
   [Test]
