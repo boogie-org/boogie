@@ -149,7 +149,7 @@ public class VerificationTask : IVerificationTask {
         await checker.GoBackToIdle();
       } else {
         checker.Close();
-        checker.Pool.CheckerDied();
+        checker.Pool.ReleaseCheckerPoolSemaphore();
       }
     }
   }
