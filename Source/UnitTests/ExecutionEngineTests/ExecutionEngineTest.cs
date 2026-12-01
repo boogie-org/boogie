@@ -344,12 +344,17 @@ Boogie program verifier finished with 0 verified, 1 error
     Assert.AreEqual("Cancelled: verification did not finish." + Environment.NewLine, writer.ToString());
   }
 
-  [Test]
-  public async Task ProcessFilesCancelledDuringTheFirstFileReturnsFalse() {
-    var options = CommandLineOptions.FromArguments(TextWriter.Null, "-verifySeparately", "-verifySnapshots:0");
+  [TestCase(0)]
+  [TestCase(1)]
+  [TestCase(2)]
+  public async Task ProcessFilesCancelledAfterSomeFilesSaysSo(int finishedFiles) {
     var cancellationSource = new CancellationTokenSource();
+    var options = CommandLineOptions.FromArguments(TextWriter.Null,
+      new CancelsAtTrailerPrinter(cancellationSource, finishedFiles), "-verifySeparately", "-verifySnapshots:0");
     options.CreateSolver = (_, _) => {
-      cancellationSource.Cancel();
+      if (finishedFiles == 0) {
+        cancellationSource.Cancel();
+      }
       return new UnsatSolver();
     };
     var engine = ExecutionEngine.CreateWithoutSharedCache(options);
@@ -676,6 +681,23 @@ procedure easy() ensures 1 + 1 == 0; {
     engine.CoalesceBlocks(program);
     engine.Inline(program);
     return program;
+  }
+
+  private class CancelsAtTrailerPrinter : ConsolePrinter {
+    private readonly CancellationTokenSource run;
+    private readonly int cancellingTrailer;
+    private int trailers;
+
+    public CancelsAtTrailerPrinter(CancellationTokenSource run, int cancellingTrailer) {
+      this.run = run;
+      this.cancellingTrailer = cancellingTrailer;
+    }
+
+    public override void WriteTrailer(TextWriter textWriter, PipelineStatistics stats) {
+      if (++trailers == cancellingTrailer) {
+        run.Cancel();
+      }
+    }
   }
 
   private class BlockedSendHarness {
