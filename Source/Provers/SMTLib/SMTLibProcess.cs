@@ -108,7 +108,7 @@ namespace Microsoft.Boogie.SMTLib
       if (!Monitor.TryEnter(inputLock))
       {
         solverToTerminate.Kill();
-        // Kill spares the solver's children, which may keep reading the input.
+        // Kill leaves the solver's children running, and they may keep reading the input.
         _ = Task.Run(IndicateEndOfInput);
         return;
       }

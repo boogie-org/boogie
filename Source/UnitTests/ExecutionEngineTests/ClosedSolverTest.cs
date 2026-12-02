@@ -54,7 +54,7 @@ public class ClosedSolverTest {
       Assert.Ignore("The solver is /bin/sh.");
     }
 
-    // sh waits to run true, so killing it spares the subshell, which starts reading a second later.
+    // sh waits to run true, so killing it leaves the subshell running, which starts reading a second later.
     var wrapper = new SMTLibSolverOptions(Options) {
       ProverPath = "/bin/sh", SolverArguments = { "-c", "\"(sleep 1; cat > /dev/null; echo end >&2); true\"" }
     };
