@@ -91,7 +91,7 @@ namespace Microsoft.Boogie
       if (Options.VerifySeparately && 1 < fileNames.Count) {
         var success = true;
         foreach (var fileName in fileNames) {
-          if (cancellationToken.IsCancellationRequested) {
+          if (!success && cancellationToken.IsCancellationRequested) {
             return false;
           }
           success &= await ProcessFiles(output, new List<string> { fileName }, lookForSnapshots, fileName, cancellationToken: cancellationToken);
@@ -103,7 +103,7 @@ namespace Microsoft.Boogie
         var snapshotsByVersion = LookForSnapshots(fileNames);
         var success = true;
         foreach (var snapshots in snapshotsByVersion) {
-          if (cancellationToken.IsCancellationRequested) {
+          if (!success && cancellationToken.IsCancellationRequested) {
             return false;
           }
           // BUG: Reusing checkers during snapshots doesn't work, even though it should. We create a new engine (and thus checker pool) to workaround this.
@@ -201,7 +201,9 @@ namespace Microsoft.Boogie
           Options.Printer.WriteTrailer(output, stats);
           return true;
         case PipelineOutcome.FatalError:
+          return false;
         case PipelineOutcome.Cancelled:
+          Options.Printer.ErrorWriteLine(output, "Cancelled: verification did not finish.");
           return false;
         default:
           Debug.Assert(false, "Unreachable code");
