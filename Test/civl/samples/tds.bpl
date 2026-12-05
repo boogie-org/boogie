@@ -46,7 +46,6 @@ asserts Map_Contains(tidq, One(i));
 { tidq' := tidq; id := One(i); call One_Get(tidq', id); }
 atomic action {:layer 2} AtomicMain({:linear_in} tids: UnitMap (One int))
 modifies status;
-
 asserts (forall i: int :: 0 <= i && i < n <==> Map_Contains(tids, One(i)));
 asserts (forall i: int :: 0 <= i && i < n ==> status[i] == DEFAULT);
 {

@@ -82,7 +82,6 @@ preserves call Yield();
 }
 
 both action {:layer 2} atomic_Read ({:linear} l: Cell int int, i: int) returns (o: int)
-
 asserts l->key == One(i);
 {
 

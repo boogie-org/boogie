@@ -38,7 +38,6 @@ preserves call Yield(tid);
 
 left action {:layer 3} AtomicLeave({:linear} tid: One X)
 modifies lock;
-
 asserts lock == tid->val && tid->val != nil;
 {  lock := nil; }
 

@@ -15,7 +15,6 @@ function {:inline} sorted (A:[int]int, count:int) : bool
 
 atomic action {:layer 2} INSERT ({:linear} tid: One Tid, v:int)
 modifies A, count;
-
 asserts count >= 0;
 asserts sorted(A, count);
 {

@@ -184,7 +184,6 @@ refines AtomicAddNode;
 }
 
 atomic action {:layer 2} AtomicPopIntermediate(loc_t: Loc) returns (success: bool, x_opt: Option X)
-
 asserts Map_Contains(TreiberPoolLow, One(loc_t));
 {
   var one_loc_t: One Loc;

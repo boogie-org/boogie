@@ -311,9 +311,14 @@ ProcessJoinResponse(r: Round, {:linear}{:layer 1} roundPermission: One Permissio
 refines A_ProcessJoinResponse;
 preserves call YieldInv();
 {
+  var {:layer 1} maxRound: Round;
   call joinResponse := ReceiveJoinResponse(r);
   assume {:add_to_pool "A", joinResponse->from} {:add_to_pool "B", joinResponse->lastVoteValue} true;
   assume {:add_to_pool "C", MaxRound(r, joinResponse->from, voteInfo)} true;
+  if (joinResponse is JoinAccept) {
+    call {:layer 1} maxRound := MaxRound(r, joinResponse->from, voteInfo);
+    assert {:layer 1} maxRound == joinResponse->lastVoteRound;
+  }
   call {:layer 1} joinChannelPermissions, usedPermissions := MovePermission(JoinPerm(r, joinResponse->from), joinChannelPermissions, usedPermissions);
 }
 

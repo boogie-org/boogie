@@ -45,7 +45,6 @@ preserves !StoreBufferPresent[tid->val][lockAddr];
 
 right action {:layer 2} AtomicLockAcquire({:linear} tid: One int)
 modifies lock;
-
 asserts mutatorOrGcTid(tid->val);
 {  assume lock == 0; lock := tid->val; }
 
@@ -69,7 +68,6 @@ requires {:layer 1} mutatorOrGcTid(tid->val);
 
 atomic action {:layer 2} AtomicLockRelease({:linear} tid: One int)
 modifies lock;
-
 asserts mutatorOrGcTid(tid->val);
 asserts lock == tid->val;
 {   lock := 0; }
@@ -87,7 +85,6 @@ preserves call YieldStoreBufferLockAddrAbsent(tid);
 }
 
 atomic action {:layer 2} AtomicReadCollectorPhaseLocked({:linear} tid: One int) returns (phase: int)
-
 asserts mutatorOrGcTid(tid->val);
 asserts lock == tid->val;
 {   phase := collectorPhase; }
@@ -101,7 +98,6 @@ preserves call YieldLock();
 }
 
 atomic action {:layer 2} AtomicReadCollectorPhaseUnlocked({:linear} tid: One int) returns (phase: int)
-
 asserts mutatorOrGcTid(tid->val);
 asserts lock != tid->val;
 {   phase := collectorPhaseDelayed; }
@@ -116,7 +112,6 @@ preserves call YieldLock();
 
 atomic action {:layer 2} AtomicSetCollectorPhase({:linear} tid: One int, phase: int)
 modifies collectorPhase;
-
 asserts mutatorOrGcTid(tid->val);
 asserts lock == tid->val;
 asserts collectorPhase == collectorPhaseDelayed;
@@ -145,7 +140,6 @@ preserves call YieldLock();
 }
 
 atomic action {:layer 2} AtomicBarrier({:linear} tid: One int)
-
 asserts mutatorOrGcTid(tid->val);
 asserts lock == tid->val;
 {   assume collectorPhase == collectorPhaseDelayed; }

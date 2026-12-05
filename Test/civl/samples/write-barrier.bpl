@@ -43,7 +43,6 @@ refines AtomicWriteBarrier;
 
 atomic action {:layer 2,3} AtomicWriteBarrier({:linear} tid: One Tid)
 modifies Color;
-
 asserts tid->val != nil;
 {
 

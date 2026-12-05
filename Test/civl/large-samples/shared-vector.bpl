@@ -80,7 +80,6 @@ preserves call IntArrayDom();
 }
 
 atomic action {:layer 3} Atomic_IntArray_Read({:linear} tid: One Tid, loc_iv: Loc, i: int) returns (v: int)
-
 asserts Map_Contains(IntArrayPool, One(loc_iv));
 asserts Vec_Contains(Map_At(IntArrayPool, One(loc_iv)), i);
 {
@@ -110,7 +109,6 @@ preserves call Yield(loc_iv);
 
 atomic action {:layer 3} Atomic_IntArray_Write({:linear} tid: One Tid, loc_iv: Loc, i: int, v: int)
 modifies IntArrayPool;
-
 asserts Map_Contains(IntArrayPool, One(loc_iv));
 asserts Vec_Contains(Map_At(IntArrayPool, One(loc_iv)), i);
 {
@@ -143,7 +141,6 @@ preserves call Yield(loc_iv);
 
 atomic action {:layer 3} Atomic_IntArray_Swap({:linear} tid: One Tid, loc_iv: Loc, i: int, j: int)
 modifies IntArrayPool;
-
 asserts Map_Contains(IntArrayPool, One(loc_iv));
 asserts Vec_Contains(Map_At(IntArrayPool, One(loc_iv)), i) &&
   Vec_Contains(Map_At(IntArrayPool, One(loc_iv)), j);

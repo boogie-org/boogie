@@ -49,7 +49,6 @@ preserves call LockInv();
 
 left action {:layer 2,2} ReleaseSpec({:linear} tid: One Tid)
 modifies l;
-
 asserts l == Some(tid->val);
 {
 
@@ -66,7 +65,6 @@ preserves call LockInv();
 }
 
 both action {:layer 2,2} ReadSpec({:linear} tid: One Tid) returns (v: int)
-
 asserts l == Some(tid->val);
 {
 
@@ -80,7 +78,6 @@ refines ReadSpec;
 
 both action {:layer 2,2} WriteSpec({:linear} tid: One Tid, v: int)
 modifies count;
-
 asserts l == Some(tid->val);
 {
 

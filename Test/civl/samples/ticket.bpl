@@ -94,7 +94,6 @@ refines atomic action {:layer 1} AtomicWaitAndEnter#0
 
 atomic action {:layer 2} AtomicLeave ({:linear} tid: One Tid)
 modifies cs, s;
-
 asserts cs == Some(tid->val);
 {  s := s + 1; cs := None(); }
 yield procedure {:layer 1} Leave ({:layer 1} {:linear} tid: One Tid)

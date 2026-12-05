@@ -38,7 +38,6 @@ preserves call InvMem();
 
 both action {:layer 3} AtomicTransferToGlobalProtected({:linear} tid: One X, {:linear_in} l: Map (One int) int)
 modifies g;
-
 asserts tid->val != nil && lock == tid->val;
 {  g := l; }
 
@@ -52,7 +51,6 @@ preserves call InvLock();
 
 both action {:layer 3} AtomicTransferFromGlobalProtected({:linear} tid: One X) returns ({:linear} l: Map (One int) int)
 modifies g;
-
 asserts tid->val != nil && lock == tid->val;
 {  l := g; call g := Map_MakeEmpty(); }
 
@@ -66,7 +64,6 @@ preserves call InvLock();
 
 right action {:layer 3} AtomicAcquireProtected({:linear} tid: One X)
 modifies lock;
-
 asserts tid->val != nil;
 {  assume lock == nil; lock := tid->val; }
 
@@ -80,7 +77,6 @@ preserves call InvLock();
 
 left action {:layer 3} AtomicReleaseProtected({:linear} tid: One X)
 modifies lock;
-
 asserts tid->val != nil && lock == tid->val;
 {  lock := nil; }
 
