@@ -1,36 +1,41 @@
-// RUN: %parallel-boogie "%s" > "%t"
+// RUN: %parallel-boogie -lib:base -lib:set_size -vcsSplitOnEveryAssert -timeLimit:120 "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
 
-const MultisetEmpty: [val]int;
-axiom MultisetEmpty == MapConst(0);
-
-function {:inline} MultisetSingleton(v:val) : [val]int
-{
-  MultisetEmpty[v := 1]
-}
-
-function {:inline} MultisetSubsetEq(a:[val]int, b:[val]int) : bool
-{
-  MapLe(a, b) == MapConst(true)
-}
-
-function {:inline} MultisetPlus(a:[val]int, b:[val]int) : [val]int
-{
-  MapAdd(a, b)
-}
-
-const n:int;
+const n: int;
 axiom n >= 1;
 
-type val = int;
-type pid = int;
+type Val = int;
+type Pid = int;
 
 datatype Permission {
   Broadcast(i: int),
   Collect(i: int)
 }
 
-function {:inline} IsPid(i:int) : bool { 1 <= i && i <= n }
+function {:inline} IsPid(i: int): bool { 1 <= i && i <= n }
+
+function {:inline} AllPids(): [int]bool { (lambda i: int:: IsPid(i)) }
+
+pure procedure Lemma_AllPids();
+ensures Set_Size(AllPids()) == n;
+
+pure procedure Lemma_Add<T>(a: [T]bool, t: T)
+requires !Set_Contains(a, t);
+ensures Set_Size(a) + 1 == Set_Size(Set_Add(a, t));
+{
+  var b: [T]bool;
+
+  call b := Lemma_SetSize_Add(a, t);
+}
+
+pure procedure Lemma_Remove<T>(a: [T]bool, t: T)
+requires Set_Contains(a, t);
+ensures Set_Size(a) == Set_Size(Set_Remove(a, t)) + 1;
+{
+  var b: [T]bool;
+
+  call b := Lemma_SetSize_Remove(a, t);
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -49,70 +54,99 @@ This precondition is used to show that COLLECT is a left mover.
 // variable once they are finished with the respective operations
 var {:layer 0,2} {:linear} usedPermissions: UnitMap (One Permission);
 
-// array of values in the processes
-// each process broadcasts its value to all other processes
-var {:layer 0,2} value: [pid]val;
+// partial map of values broadcast by processes
+var {:layer 0,2} values: Map Pid Val;
 
 // input channels for each process
-// each channel is modeled as a multiset
-var {:layer 0,1} channels: [pid][val]int;
+// each channel is a partial map from sender process identifiers to values
+var {:layer 0,1} channels: [Pid](Map Pid Val);
 
-// processes store their consensus decision in this array
-// goal of verification is to prove that all values in decision are identical at the end
-var {:layer 0,2} decision: [pid]val;
+// processes store their consensus decisions in this array
+// goal of verification is to prove that all values in decisions are identical at the end
+var {:layer 0,2} decisions: [Pid]Val;
 
-// multiset of values in the value array
-// abstraction of channels in program at layer 2
-var {:layer 1,2} values: [val]int;
+// map of broadcast values, indexed by sender process identifier
+// abstraction of channels in the program at layer 2
+var {:layer 1,2} abs_channel: Map Pid Val;
 
-function max(values:[val]int) : val;
-function card(values:[val]int) : int;
+function {:inline} Larger(a: Val, b: Val): Val { if a > b then a else b }
 
-axiom card(MultisetEmpty) == 0;
-axiom (forall values:[val]int, v:val, x:int :: card(values[v := x]) == card(values) + x - values[v]);
-axiom (forall m:[val]int, m':[val]int :: MultisetSubsetEq(m, m') && card(m) == card(m') ==> m == m');
+function Max(values: Map Pid Val): Val;
 
-axiom (forall v:val :: max(MultisetSingleton(v)) == v);
-axiom (forall values:[val]int, v:val, x:int :: x > 0 ==> max(values[v := x]) == (if v > max(values) then v else max(values)));
-
-function value_card(v:val, value:[pid]val, j:pid) : int
+pure procedure {:inline 1} Max(xs: Map Pid Val) returns (max: int)
+requires xs->dom != Set_Empty();
+free ensures {:InlineAssume} max == Max(xs);
 {
-  if j < 1 then
-    0
-  else if value[j] == v then
-    value_card(v, value, j-1) + 1
-  else
-    value_card(v, value, j-1)
+  var xs': Map Pid Val;
+  var x: Pid;
+  var v: Val;
+  var max': Val;
+
+  xs' := xs;
+  x := Choice(xs'->dom);
+  call v := Map_Get(xs', x);
+  if (xs'->dom == Set_Empty()) {
+    max := v;
+  } else {
+    call max' := Max(xs');
+    max := Larger(v, max');
+  }
+}
+
+pure procedure Lemma_Max(xs: Map Pid Val, i: Pid, v: Val)
+requires !Map_Contains(xs, i);
+ensures (var xs' := Map_Update(xs, i, v); Max(xs') == if xs->dom == Set_Empty() then v else Larger(v, Max(xs)));
+{
+  var extended, rest: Map Pid Val;
+  var x: Pid;
+  var w, max: Val;
+
+  extended := Map_Update(xs, i, v);
+  x := Choice(extended->dom);
+  call max := Max(extended);
+  if (x != i) {
+    w := Map_At(xs, x);
+    rest := Map_Remove(xs, x);
+    call Lemma_Max(rest, i, v);
+    call Lemma_Max(rest, x, w);
+  }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 yield invariant {:layer 1} YieldInit#1({:linear} ps: UnitMap (One Permission));
 preserves ps->dom == (lambda {:pool "A"} p: One Permission ::IsPid(p->val->i));
-preserves (forall ii:pid :: channels[ii] == MultisetEmpty);
-preserves values == MultisetEmpty;
+preserves (forall ii: Pid :: channels[ii] == Map_Empty());
+preserves values->dom == AllPids();
+preserves abs_channel == Map_Empty();
 preserves usedPermissions->dom == Set_Empty();
 
-yield invariant {:layer 1} YieldCollect();
-preserves (forall i:pid :: MultisetSubsetEq(MultisetEmpty, channels[i]) && MultisetSubsetEq(channels[i], values));
+yield invariant {:layer 1} YieldBroadcast({:linear} p: One Permission, i: Pid);
+preserves IsPid(i) && p->val == Broadcast(i);
+preserves (forall j: Pid:: IsPid(j) ==> !Map_Contains(channels[j], i));
+
+yield invariant {:layer 1} YieldCollect({:linear} p: One Permission, i: Pid);
+preserves IsPid(i) && p->val == Collect(i);
+preserves channels[i] == abs_channel;
+preserves (forall j: Pid:: Map_Contains(abs_channel, j) ==> IsPid(j));
 
 invariant {:layer 2} CollectPre();
-preserves values == (lambda v:val :: value_card(v, value, n));
-preserves card(values) == n;
-preserves MultisetSubsetEq(MultisetEmpty, values);
+preserves abs_channel->dom == AllPids();
 preserves (forall q: One Permission:: q->val is Broadcast && IsPid(q->val->i) ==> Map_Contains(usedPermissions, q));
 
 ////////////////////////////////////////////////////////////////////////////////
 
 yield left procedure {:layer 2} Main({:linear_in} ps: UnitMap (One Permission))
 requires call YieldInit#1(ps);
+requires {:layer 2} Map_WellFormed(values);
 requires {:layer 2} ps->dom == (lambda {:pool "A"} p: One Permission ::IsPid(p->val->i));
-requires {:layer 2} values == MultisetEmpty;
+requires {:layer 2} (forall p: Pid :: Map_Contains(values, p) == IsPid(p));
+requires {:layer 2} abs_channel == Map_Empty();
 requires {:layer 2} usedPermissions->dom == Set_Empty();
-ensures {:layer 2} (forall j: pid:: IsPid(j) ==> decision[j] == max((lambda v: val:: value_card(v, value, n))));
-modifies values, usedPermissions, decision;
+ensures {:layer 2} (forall j: Pid:: IsPid(j) ==> decisions[j] == Max(values));
+modifies abs_channel, usedPermissions, decisions;
 {
-  var i: pid;
+  var i: Pid;
   var s: One Permission;
   var r: One Permission;
   var psb, psc: UnitMap (One Permission);
@@ -124,7 +158,7 @@ modifies values, usedPermissions, decision;
   while (i <= n)
   invariant {:layer 1,2} 1 <= i && i <= n + 1;
   invariant {:layer 1,2} psb->dom == (lambda p: One Permission:: p->val is Broadcast && i <= p->val->i && p->val->i <= n);
-  invariant {:layer 2} MultisetSubsetEq(MultisetEmpty, values) && values == (lambda v: val:: value_card(v, value, i-1)) && card(values) == i-1;
+  invariant {:layer 2} abs_channel == Map_Exclude(values, (lambda p: Pid:: IsPid(p) && p >= i));
   invariant {:layer 2} (lambda p: One Permission:: p->val is Broadcast && IsPid(p->val->i)) == Set_Union(usedPermissions->dom, psb->dom);
   {
     s := One(Broadcast(i));
@@ -133,14 +167,15 @@ modifies values, usedPermissions, decision;
     i := i + 1;
   }
 
-  assert {:layer 2} MultisetSubsetEq(MultisetEmpty, values) && values == (lambda v: val:: value_card(v, value, n)) && card(values) == n;
+  assert {:layer 2} abs_channel == values;
 
   i := 1;
   while (i <= n)
   invariant {:layer 1,2} 1 <= i && i <= n + 1;
   invariant {:layer 1,2} psc->dom == (lambda p: One Permission:: p->val is Collect && i <= p->val->i && p->val->i <= n);
+  invariant {:layer 1} (forall k: Pid :: IsPid(k) && k < i ==> channels[k] == Map_Empty());
   invariant {:layer 2} (forall q: One Permission:: q->val is Broadcast && IsPid(q->val->i) ==> Map_Contains(usedPermissions, q));
-  invariant {:layer 2} (forall j: pid:: 1 <= j && j < i ==> decision[j] == max(values));
+  invariant {:layer 2} (forall j: Pid:: 1 <= j && j < i ==> decisions[j] == Max(abs_channel));
   {
     r := One(Collect(i));
     call One_Get(psc, r);
@@ -149,23 +184,23 @@ modifies values, usedPermissions, decision;
   }
 }
 
-left action {:layer 2} BROADCAST({:linear_in} p: One Permission, i:pid)
-
+left action {:layer 2} BROADCAST({:linear_in} p: One Permission, i: Pid)
 asserts IsPid(i) && p->val == Broadcast(i);
+asserts Map_Contains(values, i);
+asserts !Map_Contains(abs_channel, i);
 {
-
   assume {:add_to_pool "A", Broadcast(i)} true;
-  values := values[value[i] := values[value[i]] + 1];
+  abs_channel := Map_Update(abs_channel, i, Map_At(values, i));
   call One_Put(usedPermissions, p);
 }
 
-yield procedure {:layer 1} Broadcast({:linear_in} p: One Permission, i:pid)
+yield procedure {:layer 1} Broadcast({:linear_in} p: One Permission, i: Pid)
 refines BROADCAST;
-requires {:layer 1} IsPid(i) && p->val == Broadcast(i);
+requires call YieldBroadcast(p, i);
 {
-  var j: pid;
-  var v: val;
-  var {:layer 1} old_channels: [pid][val]int;
+  var j: Pid;
+  var v: Val;
+  var {:layer 1} old_channels: [Pid](Map Pid Val);
 
   call {:layer 1} old_channels := Copy(channels);
   call v := get_value(i);
@@ -173,89 +208,105 @@ requires {:layer 1} IsPid(i) && p->val == Broadcast(i);
   while (j <= n)
   invariant {:layer 1} 1 <= j && j <= n+1;
   invariant {:layer 1} channels ==
-    (lambda jj: pid :: (if IsPid(jj) && jj < j then MultisetPlus(old_channels[jj], MultisetSingleton(value[p->val->i])) else old_channels[jj]));
+    (lambda jj: Pid :: (if IsPid(jj) && jj < j then Map_Update(old_channels[jj], i, v) else old_channels[jj]));
   {
-    call send(v, j);
+    call send(v, p, j);
     j := j + 1;
   }
-  call {:layer 1} values :=  Copy(values[value[i] := values[value[i]] + 1]);
+  call {:layer 1} abs_channel := Copy(Map_Update(abs_channel, i, v));
   call release_permission(p);
 }
 
-left action {:layer 2} COLLECT({:linear_in} p: One Permission, i:pid)
+left action {:layer 2} COLLECT({:linear_in} p: One Permission, i: Pid)
 requires call CollectPre();
-
 asserts IsPid(i) && p->val == Collect(i);
 {
-  var received_values:[val]int;
-
-  assume card(received_values) == n;
-  assume MultisetSubsetEq(MultisetEmpty, received_values);
-  assume MultisetSubsetEq(received_values, values);
-  decision[i] := max(received_values);
+  assume abs_channel->dom == AllPids();
+  decisions[i] := Max(abs_channel);
   call One_Put(usedPermissions, p);
 }
 
-yield procedure {:layer 1} Collect({:linear_in} p: One Permission, i:pid)
+yield procedure {:layer 1} Collect({:linear_in} p: One Permission, i: Pid)
 refines COLLECT;
-requires call YieldCollect();
-requires {:layer 1} IsPid(i) && p->val == Collect(i);
+requires call YieldCollect(p, i);
 {
-  var j: pid;
-  var d: val;
-  var v: val;
-  var {:layer 1} received_values: [val]int;
-  var {:layer 1} old_channels: [pid][val]int;
+  var j: Pid;
+  var sender: Pid;
+  var d: Val;
+  var v: Val;
+  var {:layer 0,1} received: Map Pid Val;
+  var {:layer 1} old_channels: [Pid](Map Pid Val);
 
   call {:layer 1} old_channels := Copy(channels);
-  call d := receive(i);
-  received_values := MultisetSingleton(d);
+  call {:layer 1} Assume(Map_WellFormed(abs_channel));
+  received := Map_Empty();
+  call {:layer 1} sender, v := receive(i);
+  call Lemma_Max(received, sender, v);
+  call Map_Put(received, sender, v);
+  d := v;
   j := 2;
   while (j <= n)
   invariant {:layer 1} 2 <= j && j <= n + 1;
-  invariant {:layer 1} card(received_values) == j - 1;
-  invariant {:layer 1} MultisetSubsetEq(MultisetEmpty, received_values);
-  invariant {:layer 1} MultisetSubsetEq(received_values, old_channels[i]);
-  invariant {:layer 1} channels == old_channels[i := MapSub(old_channels[i], received_values)];
-  invariant {:layer 1} d == max(received_values);
+  invariant {:layer 1} received->dom != Set_Empty();
+  invariant {:layer 1} Set_Size(received->dom) == j - 1;
+  invariant {:layer 1} d == Max(received);
+  invariant {:layer 1} Set_IsDisjoint(channels[i]->dom, received->dom);
+  invariant {:layer 1} abs_channel == Map_Union(channels[i], received);
+  invariant {:layer 1} old_channels == channels[i := old_channels[i]];
   {
-    call v := receive(i);
+    call {:layer 1} sender, v := receive(i);
+    call Lemma_Max(received, sender, v);
+    call Lemma_Add(received->dom, sender);
+    call Map_Put(received, sender, v);
+    assert {:layer 1} abs_channel->dom == Set_Union(channels[i]->dom, received->dom);
+    assert {:layer 1} abs_channel->val == Map_Union(channels[i], received)->val;
     if (v > d) { d := v; }
-    received_values[v] := received_values[v] + 1;
     j := j + 1;
   }
+
+  call Lemma_AllPids();
+  call {:layer 1} Lemma_SetSize_Subset(abs_channel->dom, AllPids());
+  call {:layer 1} Lemma_SetSize_Subset(received->dom, abs_channel->dom);
+  assert {:layer 1} received == abs_channel;
+
   call set_decision(p, d);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-yield procedure {:layer 0} get_value(i:pid) returns (v:val);
+yield procedure {:layer 0} get_value(i: Pid) returns (v: Val);
 refines both action {:layer 1} _
+asserts IsPid(i) && Map_Contains(values, i);
 {
-  v := value[i];
+  v := Map_At(values, i);
 }
 
-yield procedure {:layer 0} set_decision({:linear_in} p: One Permission, d:val);
+yield procedure {:layer 0} set_decision({:linear_in} p: One Permission, d: Val);
 refines both action {:layer 1} _
-
 asserts p->val is Collect;
 {
-
-  decision[p->val->i] := d;
+  decisions[p->val->i] := d;
   call One_Put(usedPermissions, p);
 }
 
-yield procedure {:layer 0} send(v:val, i:pid);
+yield procedure {:layer 0} send(v: Val, {:linear} p: One Permission, i: Pid);
 refines left action {:layer 1} _
+asserts IsPid(i) && p->val is Broadcast;
+asserts !Map_Contains(channels[i], p->val->i);
 {
-  channels[i][v] := channels[i][v] + 1;
+  channels[i] := Map_Update(channels[i], p->val->i, v);
 }
 
-yield procedure {:layer 0} receive(i:pid) returns (v:val);
+yield procedure {:layer 0} receive(i: Pid) returns (p: Pid, v: Val);
 refines right action {:layer 1} _
+asserts IsPid(i);
 {
-  assume channels[i][v] > 0;
-  channels[i][v] := channels[i][v] - 1;
+  var channel: Map Pid Val;
+
+  channel := channels[i];
+  assume Map_Contains(channel, p);
+  call v := Map_Get(channel, p);
+  channels[i] := channel;
 }
 
 yield procedure {:layer 0} release_permission({:linear_in} p: One Permission);

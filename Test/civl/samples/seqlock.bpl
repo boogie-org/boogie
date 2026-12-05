@@ -84,7 +84,6 @@ right action {:layer 2} STALE_READ_SEQ () returns (r:int)
 }
 
 right action {:layer 2} STALE_READ_X (seq1:int) returns (r:int)
-
 asserts seq >= seq1;
 {
 
@@ -94,7 +93,6 @@ asserts seq >= seq1;
 }
 
 right action {:layer 2} STALE_READ_Y (seq1:int) returns (r:int)
-
 asserts seq >= seq1;
 {
 
@@ -105,7 +103,6 @@ asserts seq >= seq1;
 
 atomic action {:layer 2} LOCKED_INC_SEQ ({:linear} tid: One Tid)
 modifies seq;
-
 asserts lock == Some(tid->val);
 {
 
@@ -114,7 +111,6 @@ asserts lock == Some(tid->val);
 
 both action {:layer 2} LOCKED_WRITE_X ({:linear} tid: One Tid, v:int)
 modifies x;
-
 asserts isOdd(seq);
 asserts lock == Some(tid->val);
 {
@@ -125,7 +121,6 @@ asserts lock == Some(tid->val);
 
 both action {:layer 2} LOCKED_WRITE_Y ({:linear} tid: One Tid, v:int)
 modifies y;
-
 asserts isOdd(seq);
 asserts lock == Some(tid->val);
 {

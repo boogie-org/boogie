@@ -74,7 +74,6 @@ asserts tid->val != nil && tid->val != done;
 
 right action {:layer 2} AtomicFindSlot(x : int, {:linear} tid: One X) returns (r : int)
 modifies elt, owner;
-
 asserts tid->val != nil && tid->val != done;
 asserts x != null;
 {
@@ -255,7 +254,6 @@ preserves call Yield2();
 }
 
 atomic action {:layer 3} AtomicLookUp(x : int, {:linear} tid: One X, old_valid:[int]bool, old_elt:[int]int) returns (found : bool)
-
 asserts tid->val != nil && tid->val != done;
 asserts x != null;
 {

@@ -12,7 +12,6 @@ var {:layer 0,2} status: [int]bool;
 
 atomic action {:layer 2} atomic_Alloc({:linear} tid: One X) returns (r: int)
 modifies status;
-
 asserts tid->val != nil;
 {
 
@@ -26,7 +25,6 @@ asserts tid->val != nil;
 
 atomic action {:layer 2} atomic_Free({:linear} tid: One X, i: int)
 modifies status;
-
 asserts tid->val != nil;
 {  status[i] := true; }
 

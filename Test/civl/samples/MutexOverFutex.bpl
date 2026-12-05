@@ -56,7 +56,6 @@ preserves call YieldWait(tid);
 
 atomic action {:layer 2} AtomicUnlock({:linear} tid: One Tid)
 modifies mutex;
-
 asserts mutex == Some(tid->val);
 {
 

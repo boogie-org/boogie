@@ -259,7 +259,6 @@ ensures call Yield_InitVars99(mutatorTids, Set_Empty(), numMutators);
 
 atomic action {:layer 101} AtomicAlloc({:linear} tid:Tid, i: int, y:idx)
 modifies allocSet, rootAbs, memAbs;
-
 asserts mutatorTidWhole(tid) && rootAddr(y) && tidOwns(tid, y);
 {
     var o: obj;
@@ -293,7 +292,6 @@ requires {:layer 96} tid->i == i;
 
 atomic action {:layer 101} AtomicWriteField({:linear} tid:Tid, i: int, x: idx, f: fld, y: idx) // x.f = y
 modifies memAbs;
-
 asserts mutatorTidWhole(tid) && rootAddr(x) && tidOwns(tid, x) && fieldAddr(f) && rootAddr(y) && tidOwns(tid, y) && memAddrAbs(rootAbs[x]);
 {  memAbs[rootAbs[x]][f] := rootAbs[y]; }
 
@@ -313,7 +311,6 @@ requires {:layer 95, 96, 99} tid->i == i;
 
 atomic action {:layer 101} AtomicReadField({:linear} tid:Tid, x: idx, f: fld, y: idx) // y = x.f
 modifies rootAbs;
-
 asserts mutatorTidWhole(tid) && rootAddr(x) && tidOwns(tid, x) && fieldAddr(f) && rootAddr(y) && tidOwns(tid, y) && memAddrAbs(rootAbs[x]);
 {  rootAbs[y] := memAbs[rootAbs[x]][f]; }
 
@@ -326,7 +323,6 @@ preserves call Yield_Iso();
 }
 
 atomic action {:layer 101} AtomicEq({:linear} tid:Tid, x: idx, y:idx) returns (isEqual:bool)
-
 asserts mutatorTidWhole(tid) && rootAddr(x) && tidOwns(tid, x) && rootAddr(y) && tidOwns(tid, y);
 {  isEqual := rootAbs[x] == rootAbs[y]; }
 
@@ -564,7 +560,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 100} AtomicCanMarkStop({:linear} tid:Tid) returns (canStop: bool)
 modifies Color;
-
 asserts tid == GcTid;
 {
     var old_Color: [int]int;
@@ -618,7 +613,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 100} AtomicWriteFieldRaw({:linear} tid:Tid, x: idx, f: fld, y: idx)
 modifies memAbs,  mem;
-
 asserts mutatorTidWhole(tid) && rootAddr(x) && tidOwns(tid, x) && fieldAddr(f) && rootAddr(y) && tidOwns(tid, y) && memAddr(root[x]) && toAbs[root[x]] != nil && memAddrAbs(rootAbs[x]);
 {
 
@@ -641,7 +635,6 @@ requires {:layer 98} mutatorTidWhole(tid);
 
 atomic action {:layer 100} AtomicReadFieldRaw({:linear} tid:Tid, x: idx, f: fld, y: idx)
 modifies rootAbs, root;
-
 asserts mutatorTidWhole(tid) && rootAddr(x) && tidOwns(tid, x) && fieldAddr(f) && rootAddr(y) && tidOwns(tid, y) && memAddr(root[x]) && toAbs[root[x]] != nil && memAddrAbs(rootAbs[x]);
 {
 
@@ -662,7 +655,6 @@ refines AtomicReadFieldRaw;
 }
 
 atomic action {:layer 100} AtomicEqRaw({:linear} tid:Tid, x: idx, y:idx) returns (isEqual:bool)
-
 asserts mutatorTidWhole(tid) && rootAddr(x) && tidOwns(tid, x) && rootAddr(y) && tidOwns(tid, y);
 {  isEqual := root[x] == root[y]; }
 
@@ -679,7 +671,6 @@ refines AtomicEqRaw;
 
 atomic action {:layer 100} AtomicAllocRaw({:linear} tid:Tid, y:idx) returns (ptr: int, absPtr: obj)
 modifies allocSet, rootAbs, root, toAbs, memAbs, Color, mem;
-
 asserts mutatorTidWhole(tid) && rootAddr(y) && tidOwns(tid, y);
 asserts (forall x: int, f: fld :: memAddr(x) && Unalloc(Color[x]) ==> toAbs[x] == nil);
 {
@@ -710,7 +701,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 100} AtomicWriteBarrier({:linear} tid:Tid, i: int, y:idx)
 modifies Color;
-
 asserts mutatorTidWhole(tid) && rootAddr(y) && tidOwns(tid, y);
 {
     var val:int;
@@ -777,7 +767,6 @@ ensures call Yield_InitVars98(tid, mutatorTids, 0);
 
 atomic action {:layer 99} AtomicFindFreePtr({:linear} tid: Tid, absPtr: obj) returns (ptr: int)
 modifies Color, toAbs, mem;
-
 asserts mutatorTidWhole(tid);
 asserts (forall x: int :: memAddr(x) && Unalloc(Color[x]) ==> toAbs[x] == nil);
 {
@@ -825,7 +814,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 99} AtomicInsertIntoSetIfWhiteByMutator({:linear} tid:Tid, memLocal:int)
 modifies Color;
-
 asserts mutatorTidWhole(tid) && memAddr(memLocal) && MarkPhase(mutatorPhase[tid->i]);
 {
 
@@ -855,7 +843,6 @@ preserves call Yield_Lock();
 }
 
 left action {:layer 99} AtomicNoGrayInRootScanBarrier({:linear} tid:Tid) returns (noGray: bool)
-
 asserts tid == GcTid && rootScanOn && mutatorsInRootScanBarrier == Mutators;
 {
 
@@ -875,7 +862,6 @@ preserves call Yield_Lock();
 
 left action {:layer 99} AtomicInsertIntoSetIfWhiteInRootScanBarrier({:linear} tid:Tid, memLocal:int)
 modifies Color;
-
 asserts tid == GcTid && rootScanOn && mutatorsInRootScanBarrier == Mutators && memAddr(memLocal);
 {
 
@@ -897,7 +883,6 @@ preserves call Yield_Lock();
 
 left action {:layer 99,100} AtomicInsertIntoSetIfWhiteByCollector({:linear} tid:Tid, parent: int, child:int)
 modifies Color;
-
 asserts tid == GcTid;
 asserts MarkPhase(collectorPhase) && PhaseConsistent(collectorPhase, mutatorPhase) && sweepPtr == memLo && memAddr(child);
 {
@@ -921,7 +906,6 @@ preserves call Yield_Lock();
 }
 
 right action {:layer 99,100} AtomicRemoveFromStack({:linear} tid:Tid) returns (isEmpty: bool, val:int)
-
 asserts tid == GcTid;
 asserts MarkPhase(collectorPhase) && PhaseConsistent(collectorPhase, mutatorPhase);
 {
@@ -959,7 +943,6 @@ preserves nextPhase == collectorPhase;
 preserves done ==> (forall j:int:: 1 <= j && j < i ==> nextPhase == mutatorPhase[j]);
 
 atomic action {:layer 98,100} AtomicWaitForMutators({:linear} tid:Tid, nextPhase: int)
-
 asserts tid == GcTid;
 {
 
@@ -1004,7 +987,6 @@ requires call Yield_WaitForMutators(tid, nextPhase, false, 0);
 
 atomic action {:layer 97,100} AtomicInitVars100({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece))
 modifies mutatorPhase, root, toAbs, Color, mem, collectorPhase, sweepPtr;
-
 asserts tid == GcTid;
 asserts (forall i:int :: mutatorId(i) ==> Map_Contains(mutatorTids, One(Left(i))) && Map_Contains(mutatorTids, One(Right(i))));
 {
@@ -1084,7 +1066,6 @@ refines AtomicInitVars100;
 
 atomic action {:layer 97,100} AtomicSetColorToBlack({:linear} tid:Tid, scannedLocal:int)
 modifies Color;
-
 asserts MarkPhase(collectorPhase) && PhaseConsistent(collectorPhase, mutatorPhase);
 asserts tid == GcTid;
 asserts memAddr(scannedLocal);
@@ -1106,7 +1087,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 97,98} AtomicMsPushByCollector({:linear} tid: Tid, val: int)
 modifies Color, MarkStack, MarkStackPtr;
-
 asserts memAddr(val) && tid == GcTid;
 {
 
@@ -1139,7 +1119,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 97,98} AtomicMsPushByMutator({:linear} tid: Tid, val: int)
 modifies Color, MarkStack, MarkStackPtr;
-
 asserts memAddr(val) && mutatorTidWhole(tid) && MarkPhase(mutatorPhase[tid->i]);
 {
 
@@ -1172,7 +1151,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 97,98} AtomicMsPop({:linear} tid:Tid) returns (isEmpty: bool, val:int)
 modifies MarkStackPtr;
-
 asserts tid == GcTid;
 {
 
@@ -1210,7 +1188,6 @@ preserves call Yield_Lock();
 }
 
 atomic action {:layer 97,98} AtomicMsIsEmpty({:linear} tid: Tid) returns (isEmpty: bool)
-
 asserts tid == GcTid;
 {  isEmpty := MarkStackPtr == 0; }
 
@@ -1228,7 +1205,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 97,100} AtomicResetSweepPtr({:linear} tid:Tid)
 modifies sweepPtr;
-
 asserts tid == GcTid;
 {  sweepPtr := memLo; }
 
@@ -1243,7 +1219,6 @@ preserves call Yield_Lock();
 
 left action {:layer 97,100} AtomicSweepNext({:linear} tid:Tid)
 modifies Color, sweepPtr;
-
 asserts SweepPhase(collectorPhase) && PhaseConsistent(collectorPhase, mutatorPhase);
 asserts !Gray(Color[sweepPtr]);
 asserts tid == GcTid;
@@ -1276,7 +1251,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 97,100} AtomicHandshakeCollector({:linear} tid:Tid) returns (nextPhase: int)
 modifies collectorPhase;
-
 asserts tid == GcTid;
 {
 
@@ -1308,7 +1282,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 97,100} AtomicUpdateMutatorPhase({:linear} tid: Tid, i: int)
 modifies mutatorPhase;
-
 asserts mutatorTidWhole(tid);
 {  mutatorPhase[tid->i] := collectorPhase; }
 
@@ -1327,7 +1300,6 @@ requires {:layer 96} tid->i == i;
 
 atomic action {:layer 97,99} AtomicCollectorRootScanBarrierStart({:linear} tid: Tid)
 modifies rootScanOn;
-
 asserts tid == GcTid;
 {  rootScanOn := true; }
 
@@ -1342,7 +1314,6 @@ preserves call Yield_Lock();
 
 left action {:layer 97,99} AtomicCollectorRootScanBarrierEnd({:linear} tid: Tid)
 modifies rootScanOn;
-
 asserts tid == GcTid;
 {  rootScanOn := false; }
 
@@ -1356,7 +1327,6 @@ preserves call Yield_Lock();
 }
 
 atomic action {:layer 97,99} AtomicCollectorRootScanBarrierWait({:linear} tid: Tid)
-
 asserts tid == GcTid;
 {  assume rootScanBarrier == 0; }
 
@@ -1378,7 +1348,6 @@ refines AtomicCollectorRootScanBarrierWait;
 
 atomic action {:layer 97,99} AtomicMutatorRootScanBarrierEnter({:linear_in} tid: Tid) returns({:linear} tid_left: Tid)
 modifies rootScanBarrier, mutatorsInRootScanBarrier;
-
 asserts mutatorTidWhole(tid);
 {
     var p: One Piece;
@@ -1408,7 +1377,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 97,99} AtomicMutatorRootScanBarrierWait({:linear_in} tid_left: Tid) returns({:linear} tid: Tid)
 modifies rootScanBarrier, mutatorsInRootScanBarrier;
-
 asserts mutatorTidLeft(tid_left) && Map_Contains(mutatorsInRootScanBarrier, One(Right(tid_left->i)));
 {
     var p: One Piece;
@@ -1450,7 +1418,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 97,98} AtomicAllocIfPtrFree({:linear} tid:Tid, ptr:int, absPtr:obj) returns (spaceFound:bool)
 modifies Color, toAbs, mem;
-
 asserts mutatorTidWhole(tid) && memAddr(ptr) && (Unalloc(Color[ptr]) ==> toAbs[ptr] == nil);
 {
 
@@ -1516,7 +1483,6 @@ preserves call Yield_Lock();
 }
 
 atomic action {:layer 97,100} AtomicIsWhiteByCollector({:linear} tid:Tid, i: int) returns (isWhite: bool)
-
 asserts tid == GcTid && memAddr(i);
 {  isWhite := White(Color[i]); }
 
@@ -1534,7 +1500,6 @@ preserves call Yield_Lock();
 
 atomic action {:layer 97,100} AtomicClearToAbsWhite({:linear} tid:Tid)
 modifies toAbs;
-
 asserts tid == GcTid;
 {  toAbs := (lambda x: int :: if memAddr(x) && White(Color[x]) then nil else toAbs[x]); }
 
@@ -1555,7 +1520,6 @@ yield invariant {:layer 96} Yield_96();
 
 atomic action {:layer 96} AtomicLockedClearToAbsWhite({:linear} tid:Tid)
 modifies toAbs;
-
 asserts tid == GcTid && tidHasLock(tid, absLock);
 {  toAbs := (lambda x: int :: if memAddr(x) && White(Color[x]) then nil else toAbs[x]); }
 
@@ -1567,7 +1531,6 @@ refines AtomicLockedClearToAbsWhite;
 
 both action {:layer 96,99} AtomicInitField({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece), x: int, f: int)
 modifies mem;
-
 asserts gcAndMutatorTids(tid, mutatorTids) && memAddr(x) && fieldAddr(f);
 {  mem[x][f] := x; }
 
@@ -1578,7 +1541,6 @@ refines AtomicInitField;
 }
 
 atomic action {:layer 96,100} AtomicReadFieldByCollector({:linear} tid:Tid, x:int, f: fld) returns (y: int)
-
 asserts tid == GcTid && memAddr(x) && fieldAddr(f) && toAbs[x] != nil;
 {  y := mem[x][f]; }
 
@@ -1589,7 +1551,6 @@ refines AtomicReadFieldByCollector;
 }
 
 atomic action {:layer 96,99} AtomicReadFieldByMutator({:linear} tid:Tid, x: int, f: fld) returns (y: int)
-
 asserts mutatorTidWhole(tid) && memAddr(x) && fieldAddr(f) && toAbs[x] != nil;
 {  y := mem[x][f]; }
 
@@ -1601,7 +1562,6 @@ refines AtomicReadFieldByMutator;
 
 atomic action {:layer 96,99} AtomicWriteFieldByMutator({:linear} tid:Tid, x: int, f: fld, y: int)
 modifies mem;
-
 asserts mutatorTidWhole(tid) && memAddr(x) && fieldAddr(f) && toAbs[x] != nil;
 {  mem[x][f] := y; }
 
@@ -1613,7 +1573,6 @@ refines AtomicWriteFieldByMutator;
 
 right action {:layer 96} AtomicInitializeFieldInAlloc({:linear} tid: Tid, ptr: int, fld: int)
 modifies mem;
-
 asserts mutatorTidWhole(tid) && tidHasLock(tid, absLock) && memAddr(ptr) && fieldAddr(fld) && toAbs[ptr] == nil;
 {  mem[ptr][fld] := ptr; }
 
@@ -1624,7 +1583,6 @@ refines AtomicInitializeFieldInAlloc;
 }
 
 both action {:layer 96} AtomicReadMarkStackPtr({:linear} tid:Tid) returns (val: int)
-
 asserts tidHasLock(tid, absLock);
 {  val := MarkStackPtr; }
 
@@ -1636,7 +1594,6 @@ refines AtomicReadMarkStackPtr;
 
 atomic action {:layer 96,98} AtomicInitMarkStackPtr({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece))
 modifies MarkStackPtr;
-
 asserts gcAndMutatorTids(tid, mutatorTids);
 {  MarkStackPtr := 0; }
 
@@ -1648,7 +1605,6 @@ refines AtomicInitMarkStackPtr;
 
 both action {:layer 96} AtomicSetMarkStackPtr({:linear} tid:Tid, val: int)
 modifies MarkStackPtr;
-
 asserts tidHasLock(tid, absLock);
 {  MarkStackPtr := val; }
 
@@ -1659,7 +1615,6 @@ refines AtomicSetMarkStackPtr;
 }
 
 both action {:layer 96} AtomicReadMarkStack({:linear} tid:Tid, ptr: int) returns(val: int)
-
 asserts tidHasLock(tid, absLock);
 {  val := MarkStack[ptr]; }
 
@@ -1671,7 +1626,6 @@ refines AtomicReadMarkStack;
 
 both action {:layer 96} AtomicWriteMarkStack({:linear} tid:Tid, ptr: int, val: int)
 modifies MarkStack;
-
 asserts tidHasLock(tid, absLock);
 {  MarkStack[ptr] := val; }
 
@@ -1683,7 +1637,6 @@ refines AtomicWriteMarkStack;
 
 both action {:layer 96,99} AtomicInitCollectorPhase({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece))
 modifies collectorPhase;
-
 asserts gcAndMutatorTids(tid, mutatorTids);
 {  collectorPhase := IDLE(); }
 
@@ -1694,7 +1647,6 @@ refines AtomicInitCollectorPhase;
 }
 
 atomic action {:layer 96} AtomicReadCollectorPhase({:linear} tid: Tid) returns (phase:int)
-
 asserts tid == GcTid;
 {  phase := collectorPhase; }
 
@@ -1705,7 +1657,6 @@ refines AtomicReadCollectorPhase;
 }
 
 right action {:layer 96} AtomicReadCollectorPhaseLocked({:linear} tid: Tid) returns (phase:int)
-
 asserts mutatorTidWhole(tid) && tidHasLock(tid, absLock);
 {  phase := collectorPhase; }
 
@@ -1717,7 +1668,6 @@ refines AtomicReadCollectorPhaseLocked;
 
 both action {:layer 96} AtomicSetCollectorPhase({:linear} tid: Tid, phase:int)
 modifies collectorPhase;
-
 asserts tid == GcTid && tidHasLock(tid, absLock);
 {  collectorPhase := phase; }
 
@@ -1729,7 +1679,6 @@ refines AtomicSetCollectorPhase;
 
 both action {:layer 96,99} AtomicInitMutatorPhase({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece), id: int)
 modifies mutatorPhase;
-
 asserts gcAndMutatorTids(tid, mutatorTids);
 {  mutatorPhase[id] := IDLE(); }
 
@@ -1740,7 +1689,6 @@ refines AtomicInitMutatorPhase;
 }
 
 atomic action {:layer 96,100} AtomicReadMutatorPhaseByCollector({:linear} tid: Tid, i: int) returns (phase:int)
-
 asserts tid == GcTid;
 {  phase := mutatorPhase[i]; }
 
@@ -1751,7 +1699,6 @@ refines AtomicReadMutatorPhaseByCollector;
 }
 
 both action {:layer 96,99} AtomicReadMutatorPhaseByMutator({:linear} tid: Tid, i: int) returns (phase:int)
-
 asserts mutatorTidWhole(tid) && tid->i == i;
 {  phase := mutatorPhase[i]; }
 
@@ -1763,7 +1710,6 @@ refines AtomicReadMutatorPhaseByMutator;
 
 atomic action {:layer 96} AtomicSetMutatorPhaseLocked({:linear} tid: Tid, i: int, phase: int)
 modifies mutatorPhase;
-
 asserts mutatorTidWhole(tid) && tidHasLock(tid, absLock) && phase == collectorPhase && tid->i == i;
 {  mutatorPhase[i] := phase; }
 
@@ -1775,7 +1721,6 @@ refines AtomicSetMutatorPhaseLocked;
 
 both action {:layer 96,99} AtomicInitSweepPtr({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece))
 modifies sweepPtr;
-
 asserts gcAndMutatorTids(tid, mutatorTids);
 {  sweepPtr := memHi; }
 
@@ -1786,7 +1731,6 @@ refines AtomicInitSweepPtr;
 }
 
 both action {:layer 96} AtomicReadSweepPtr({:linear} tid:Tid) returns(val:int)
-
 asserts tidHasLock(tid, absLock);
 {  val := sweepPtr; }
 
@@ -1798,7 +1742,6 @@ refines AtomicReadSweepPtr;
 
 atomic action {:layer 96} AtomicSetSweepPtrLocked({:linear} tid:Tid, val: int)
 modifies sweepPtr;
-
 asserts tid == GcTid && tidHasLock(tid, absLock);
 {  sweepPtr := val; }
 
@@ -1810,7 +1753,6 @@ refines AtomicSetSweepPtrLocked;
 
 atomic action {:layer 96} AtomicCollectorRootScanBarrierStartLocked({:linear} tid: Tid)
 modifies rootScanOn;
-
 asserts tid == GcTid && tidHasLock(tid, absLock);
 {  rootScanOn := true; }
 
@@ -1822,7 +1764,6 @@ refines AtomicCollectorRootScanBarrierStartLocked;
 
 atomic action {:layer 96} AtomicCollectorRootScanBarrierEndLocked({:linear} tid: Tid)
 modifies rootScanOn;
-
 asserts tid == GcTid && tidHasLock(tid, absLock);
 {  rootScanOn := false; }
 
@@ -1833,7 +1774,6 @@ refines AtomicCollectorRootScanBarrierEndLocked;
 }
 
 right action {:layer 96} AtomicMutatorReadBarrierOn({:linear} tid: Tid) returns (val:bool)
-
 asserts tidHasLock(tid, absLock);
 {  val := rootScanOn; }
 
@@ -1854,7 +1794,6 @@ refines AtomicPollMutatorReadBarrierOn;
 
 atomic action {:layer 96,99} AtomicInitRootScanBarrier({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece))
 modifies rootScanBarrier;
-
 asserts gcAndMutatorTids(tid, mutatorTids);
 {  rootScanBarrier := numMutators; }
 
@@ -1865,7 +1804,6 @@ refines AtomicInitRootScanBarrier;
 }
 
 atomic action {:layer 96} AtomicCollectorRootScanBarrierRead({:linear} tid: Tid) returns (val:int)
-
 asserts tid == GcTid;
 {  val := rootScanBarrier; }
 
@@ -1877,7 +1815,6 @@ refines AtomicCollectorRootScanBarrierRead;
 
 atomic action {:layer 96} AtomicAddRootScanBarrier({:linear} tid_left: Tid, val: int)
 modifies rootScanBarrier;
-
 asserts mutatorTidLeft(tid_left) && tidHasLock(tid_left, absLock);
 {  rootScanBarrier := rootScanBarrier + val; }
 
@@ -1889,7 +1826,6 @@ refines AtomicAddRootScanBarrier;
 
 right action {:layer 96} AtomicMutatorsInRootScanBarrierAdd({:linear} tid_left: Tid, {:linear_in} tid_right: Tid)
 modifies mutatorsInRootScanBarrier;
-
 asserts tidHasLock(tid_left, absLock) && mutatorTidRight(tid_right);
 {
     var i: int;
@@ -1910,7 +1846,6 @@ refines AtomicMutatorsInRootScanBarrierAdd;
 
 both action {:layer 96} AtomicMutatorsInRootScanBarrierRemove({:linear} tid_left: Tid) returns({:linear} tid_right: Tid)
 modifies mutatorsInRootScanBarrier;
-
 asserts tidHasLock(tid_left, absLock) && !rootScanOn && mutatorTidLeft(tid_left) && Map_Contains(mutatorsInRootScanBarrier, One(Right(tid_left->i)));
 {
     var ps: UnitMap (One Piece);
@@ -1929,7 +1864,6 @@ ensures {:layer 95} Map_Contains(tid_left->ps, One(Left(tid_left->i))) && Map_Co
 
 both action {:layer 96,99} AtomicInitRoot({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece), x: int)
 modifies root;
-
 asserts gcAndMutatorTids(tid, mutatorTids) && rootAddr(x);
 {  root[x] := 0; }
 
@@ -1940,7 +1874,6 @@ refines AtomicInitRoot;
 }
 
 left action {:layer 96,99} AtomicReadRootInRootScanBarrier({:linear} tid:Tid, x: idx) returns (val: int)
-
 asserts tid == GcTid && rootAddr(x) && rootScanOn && mutatorsInRootScanBarrier == Mutators;
 {  val := root[x]; }
 
@@ -1952,7 +1885,6 @@ refines AtomicReadRootInRootScanBarrier;
 
 both action {:layer 96,99} AtomicWriteRoot({:linear} tid: Tid, i: idx, val: int)
 modifies root;
-
 asserts mutatorTidWhole(tid) && rootAddr(i) && tidOwns(tid, i);
 {  root[i] := val; }
 
@@ -1963,7 +1895,6 @@ refines AtomicWriteRoot;
 }
 
 both action {:layer 96,99} AtomicReadRoot({:linear} tid: Tid, i: idx) returns (val: int)
-
 asserts mutatorTidWhole(tid) && rootAddr(i) && tidOwns(tid, i);
 {  val := root[i]; }
 
@@ -1975,7 +1906,6 @@ refines AtomicReadRoot;
 
 both action {:layer 96,99} AtomicInitColor({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece), x: int)
 modifies Color;
-
 asserts gcAndMutatorTids(tid, mutatorTids) && memAddr(x);
 {  Color[x] := UNALLOC(); }
 
@@ -1986,7 +1916,6 @@ refines AtomicInitColor;
 }
 
 both action {:layer 96} AtomicReadColorByCollector({:linear} tid:Tid, i: int) returns (val: int)
-
 asserts tid == GcTid && tidHasLock(tid, absLock) && memAddr(i);
 {  val := Color[i]; }
 
@@ -1997,7 +1926,6 @@ refines AtomicReadColorByCollector;
 }
 
 atomic action {:layer 96} AtomicReadColorByMutator1({:linear} tid:Tid, i: int) returns (val: int)
-
 asserts mutatorTidWhole(tid) && memAddr(i);
 {  }
 
@@ -2008,7 +1936,6 @@ refines AtomicReadColorByMutator1;
 }
 
 both action {:layer 96} AtomicReadColorByMutator2({:linear} tid:Tid, i: int) returns (val: int)
-
 asserts mutatorTidWhole(tid) && tidHasLock(tid, absLock) && memAddr(i);
 {  val := Color[i]; }
 
@@ -2019,7 +1946,6 @@ refines AtomicReadColorByMutator2;
 }
 
 atomic action {:layer 96,98} AtomicReadColorByMutator3({:linear} tid:Tid, i: int) returns (val: int)
-
 asserts mutatorTidWhole(tid) && memAddr(i) && MarkPhase(mutatorPhase[tid->i]);
 {
 
@@ -2034,7 +1960,6 @@ refines AtomicReadColorByMutator3;
 
 both action {:layer 96} AtomicSetColor({:linear} tid:Tid, i: int, val: int)
 modifies Color;
-
 asserts tidHasLock(tid, absLock) && memAddr(i) && PhaseConsistent(collectorPhase, mutatorPhase) && !MarkPhase(collectorPhase);
 {  Color[i] := val; }
 
@@ -2046,7 +1971,6 @@ refines AtomicSetColor;
 
 left action {:layer 96} AtomicSetColorInMarkPhase({:linear} tid:Tid, i: int, val: int)
 modifies Color;
-
 asserts tidHasLock(tid, absLock) && memAddr(i);
 asserts (MarkPhase(collectorPhase) || !PhaseConsistent(collectorPhase, mutatorPhase) ==> !White(val));
 {
@@ -2063,7 +1987,6 @@ refines AtomicSetColorInMarkPhase;
 
 atomic action {:layer 96} AtomicSetColorInAlloc({:linear} tid:Tid, i: int, val: int, o: obj)
 modifies Color, toAbs;
-
 asserts tidHasLock(tid, absLock) && memAddr(i);
 asserts White(val) ==> Unalloc(Color[i]);
 {
@@ -2082,7 +2005,6 @@ refines AtomicSetColorInAlloc;
 
 both action {:layer 96,99} AtomicInitToAbs({:linear} tid:Tid, {:linear} mutatorTids: UnitMap (One Piece))
 modifies toAbs;
-
 asserts gcAndMutatorTids(tid, mutatorTids);
 {
 
@@ -2097,7 +2019,6 @@ refines AtomicInitToAbs;
 
 right action {:layer 96} AtomicLockAcquire({:linear} tid: Tid)
 modifies absLock;
-
 asserts tid->i != 0;
 {  assume absLock == 0; absLock := tid->i; }
 
@@ -2123,7 +2044,6 @@ preserves call Yield_Lock();
 
 left action {:layer 96} AtomicLockRelease({:linear} tid:Tid)
 modifies absLock;
-
 asserts tidHasLock(tid, absLock);
 {  absLock := 0; }
 
