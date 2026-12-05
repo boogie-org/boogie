@@ -28,6 +28,33 @@ readonly List<Expr> dummyExprSeq;
 readonly TransferCmd dummyTransferCmd;
 readonly StructuredCmd dummyStructuredCmd;
 
+Cmd CreateForallCallCmd(IToken tok, Cmd command, bool inSpec, bool isAsync, bool isFree)
+{
+  var forallCallCmd = (ForallCallCmd)command;
+  if (inSpec || isAsync || isFree)
+  {
+    this.errors.SemErr(tok, "forall call not allowed here");
+    return new CallCmd(tok, forallCallCmd.Callee, new List<Expr>(), new List<IdentifierExpr>());
+  }
+  return forallCallCmd;
+}
+
+Cmd CreateCallCmd(IToken tok, List<CallCmd> callCmds, bool inSpec, bool isAsync, bool isFree)
+{
+  if (callCmds.Count > 1)
+  {
+    if (inSpec || isAsync || isFree)
+    {
+      this.errors.SemErr(tok, "parallel call not allowed");
+    }
+    else
+    {
+      return new ParCallCmd(tok, callCmds);
+    }
+  }
+  return callCmds[0];
+}
+
 ///<summary>
 ///Returns the number of parsing errors encountered.  If 0, "program" returns as
 ///the parsed program.
@@ -1311,21 +1338,19 @@ CallCmd<bool inSpec, out Cmd c>
      bool isFree = false;
      c = null;
      List<CallCmd> callCmds = new List<CallCmd>();
+     Cmd forallCall;
   .)
   [ "async" (. isAsync = true; .) ]
   [ "free"  (. isFree = true; .) ]
   "call"                          (. x = t; .)
-  CallParams<isAsync, isFree, x, out c> (. callCmds.Add((CallCmd)c); .)
-  { "|" CallParams<false, false, x, out c> (. callCmds.Add((CallCmd)c); .) }
-  (.
-    if (callCmds.Count > 1) {
-      if (inSpec || isAsync || isFree) {
-        this.errors.SemErr(x, "parallel call not allowed");
-      } else {
-        c = new ParCallCmd(x, callCmds);
-      }
-    }
-  .)
+  (
+    ForallCallCmd<x, out forallCall>
+    (. c = CreateForallCallCmd(x, forallCall, inSpec, isAsync, isFree);.)
+  |
+    CallParams<isAsync, isFree, x, out c> (. callCmds.Add((CallCmd)c);.)
+    { "|" CallParams<false, false, x, out c> (. callCmds.Add((CallCmd)c);.) }
+    (. c = CreateCallCmd(x, callCmds, inSpec, isAsync, isFree);.)
+  )
   .
 
 CallParams<bool isAsync, bool isFree, IToken x, out Cmd c>
@@ -1862,6 +1887,14 @@ Forall = "forall" | '\u2200'.
 Exists = "exists" | '\u2203'.
 Lambda = "lambda" | '\u03bb'.
 QSep = "::" | '\u2022'.
+
+ForallCallCmd<.IToken x, out Cmd c.>
+= (. IToken name; QKeyValue kv = null; c = null;.)
+  "forall"
+  { Attribute<ref kv> }
+  Ident<out name>
+  (. c = new ForallCallCmd(x, name.val, kv);.)
+  .
 
 LetExpr<.out Expr letexpr.>
 = (. IToken tok;

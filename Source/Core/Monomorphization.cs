@@ -29,6 +29,12 @@ namespace Microsoft.Boogie
     {
       isMonomorphic = true;
     }
+
+    public override Cmd VisitForallCallCmd(ForallCallCmd node)
+    {
+      Visit(node.GetDesugaring(PrintOptions.Default));
+      return base.VisitForallCallCmd(node);
+    }
     
     public override DeclWithFormals VisitDeclWithFormals(DeclWithFormals node)
     {
@@ -192,6 +198,12 @@ namespace Microsoft.Boogie
       }
       Visit(node.Type);
       return base.VisitNAryExpr(node);
+    }
+
+    public override Cmd VisitForallCallCmd(ForallCallCmd node)
+    {
+      Visit(node.GetDesugaring(PrintOptions.Default));
+      return base.VisitForallCallCmd(node);
     }
 
     public override Cmd VisitCallCmd(CallCmd node)
@@ -634,6 +646,13 @@ namespace Microsoft.Boogie
         .Select(x => monomorphizationVisitor.LookupType(x)).ToList();
     }
 
+    public override Cmd VisitForallCallCmd(ForallCallCmd node)
+    {
+      node.GetDesugaring(PrintOptions.Default);
+      node.VisitDesugaring(this);
+      return base.VisitForallCallCmd(node);
+    }
+
     public override Axiom VisitAxiom(Axiom node)
     {
       var axiom = base.VisitAxiom(node);
@@ -1001,6 +1020,14 @@ namespace Microsoft.Boogie
       }
 
       return returnExpr;
+    }
+
+    public override Cmd VisitForallCallCmd(ForallCallCmd node)
+    {
+      var clone = (ForallCallCmd)base.VisitForallCallCmd(node);
+      clone.GetDesugaring(PrintOptions.Default);
+      clone.VisitDesugaring(this);
+      return clone;
     }
 
     public override Cmd VisitCallCmd(CallCmd node)
@@ -1920,6 +1947,13 @@ namespace Microsoft.Boogie
     public bool GetTypeInstantiation(TypeCtorDecl decl, out List<Type> value)
     {
       return typeCtorDeclToTypeInstantiation.TryGetValue(decl, out value);
+    }
+
+    public override Cmd VisitForallCallCmd(ForallCallCmd node)
+    {
+      node.GetDesugaring(PrintOptions.Default);
+      node.VisitDesugaring(this);
+      return base.VisitForallCallCmd(node);
     }
 
     public override Cmd VisitCallCmd(CallCmd node)

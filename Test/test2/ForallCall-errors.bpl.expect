@@ -1,0 +1,3 @@
+ForallCall-errors.bpl(12,2): Error: forall call target must be a pure procedure
+ForallCall-errors.bpl(13,2): Error: forall call target cannot have output parameters
+2 name resolution errors detected in ForallCall-errors.bpl
