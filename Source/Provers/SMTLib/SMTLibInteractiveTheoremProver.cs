@@ -800,7 +800,7 @@ namespace Microsoft.Boogie.SMTLib
       currentErrorHandler = handler;
       try
       {
-        // First, convert both hard and soft assumptions to SMTLIB strings
+        Push();
         var hardAssumptionStrings = new List<string>();
         foreach (var a in hardAssumptions)
         {
@@ -813,7 +813,6 @@ namespace Microsoft.Boogie.SMTLib
           currAssumptionStrings.Add(VCExpr2String(a, 1));
         }
 
-        Push();
         AssertAxioms();
         foreach (var a in hardAssumptionStrings)
         {
