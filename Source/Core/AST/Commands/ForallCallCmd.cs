@@ -53,10 +53,6 @@ public class ForallCallCmd : CallCommonality
   public override void Typecheck(TypecheckingContext tc)
   {
     (this as ICarriesAttributes).TypecheckAttributes(tc);
-    if (Proc != null)
-    {
-      ((AssumeCmd)GetDesugaring(PrintOptions.Default)).Expr.Typecheck(tc);
-    }
   }
 
   public override void AddAssignedIdentifiers(List<IdentifierExpr> vars)
