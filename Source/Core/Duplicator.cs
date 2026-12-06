@@ -49,6 +49,11 @@ namespace Microsoft.Boogie
     {
       return base.VisitUnpackCmd((UnpackCmd) node.Clone());
     }
+
+    public override Cmd VisitForallCallCmd(ForallCallCmd node)
+    {
+      return base.VisitForallCallCmd((ForallCallCmd)node.Clone());
+    }
     
     public override Cmd VisitAssumeCmd(AssumeCmd node)
     {

@@ -116,6 +116,12 @@ namespace Microsoft.Boogie
       VisitAttributes(node);
       return node;
     }
+
+    public virtual Cmd VisitForallCallCmd(ForallCallCmd node)
+    {
+      VisitAttributes(node);
+      return node;
+    }
     
     public virtual Cmd VisitAssumeCmd(AssumeCmd node)
     {
@@ -1080,6 +1086,11 @@ namespace Microsoft.Boogie
     {
       this.VisitExpr(node.Lhs);
       this.VisitExpr(node.Rhs);
+      return node;
+    }
+
+    public override Cmd VisitForallCallCmd(ForallCallCmd node)
+    {
       return node;
     }
 
