@@ -139,7 +139,7 @@ namespace Microsoft.Boogie.SMTLib
         // We assume the last response is the correct one.
         Send(PingRequest);
         while (true) {
-          var response = await GetProverResponse();
+          var response = await GetProverResponse(cancellationToken);
           if (IsPong(response)) {
             if (previousResponse == null) {
               throw new Exception("Request returned no response");
@@ -154,12 +154,12 @@ namespace Microsoft.Boogie.SMTLib
       }
     }
 
-    public override async Task PingPong() {
+    public override async Task PingPong(CancellationToken cancellationToken = default) {
+      await asyncLock.WaitAsync(cancellationToken);
       try {
-        await asyncLock.WaitAsync();
         Send(PingRequest);
         while (true) {
-          var response = await GetProverResponse();
+          var response = await GetProverResponse(cancellationToken);
           if (response == null)
           {
             throw new ProverDiedException();
@@ -187,7 +187,7 @@ namespace Microsoft.Boogie.SMTLib
         }
         IndicateEndOfInput();
         foreach (var request in requests) {
-          var response = await GetProverResponse();
+          var response = await GetProverResponse(cancellationToken);
           if (response is { Name: "timeout" }) {
             throw new TimeoutException();
           }
@@ -203,14 +203,15 @@ namespace Microsoft.Boogie.SMTLib
 
     private Inspector Inspector { get; }
 
-    private async Task<SExpr> GetProverResponse()
+    private async Task<SExpr> GetProverResponse(CancellationToken cancellationToken)
     {
       if (toProver != null) {
         await toProver.FlushAsync();
       }
 
       while (true) {
-        var exprs = await sexpParser.ParseSExprs(true).ToListAsync();
+        // Cancelling leaves the rest of the answer unread, so a later request would take it for its own.
+        var exprs = await sexpParser.ParseSExprs(true, cancellationToken).ToListAsync();
         Contract.Assert(exprs.Count <= 1);
         if (exprs.Count == 0) {
           if (sexpParser.EndOfInput) {
