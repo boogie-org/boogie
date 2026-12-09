@@ -83,7 +83,6 @@ namespace Microsoft.Boogie.SMTLib
 
         if (HadErrors)
         {
-          HadErrors = false;
           processNeedsRestart = true;
         }
 
@@ -913,6 +912,7 @@ namespace Microsoft.Boogie.SMTLib
     protected void SetupProcess()
     {
       Process?.Close();
+      HadErrors = false;
       Process = libOptions.CreateSolver(libOptions, options);
 
       Process.ErrorHandler += HandleProverError;

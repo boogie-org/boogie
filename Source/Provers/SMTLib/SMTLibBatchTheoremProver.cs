@@ -319,6 +319,7 @@ namespace Microsoft.Boogie.SMTLib
     protected void SetupProcess()
     {
       Process?.Close();
+      HadErrors = false;
       Process = libOptions.CreateSolver(libOptions, options);
 
       Process.AddErrorHandler(HandleProverError);
