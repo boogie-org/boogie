@@ -25,6 +25,56 @@ public class FakeDescription : ProofObligationDescription
 [TestFixture]
 public class ExecutionEngineTest {
 
+  [TestCase(false)]
+  [TestCase(true)]
+  public void SolverAnswersWhileTheThreadPoolIsStarved(bool throughVerificationTasks)
+  {
+    if (OperatingSystem.IsWindows()) {
+      Assert.Ignore("needs a shell script for a solver");
+      return;
+    }
+
+    // Warns more than a pipe holds before it starts z3, so it answers only if its error stream is read too.
+    var solverPath = Path.GetTempFileName();
+    File.WriteAllText(solverPath,
+      "#!/bin/sh\ni=0\nwhile [ $i -lt 10000 ]; do echo 'WARNING: chatty'; i=$((i + 1)); done >&2\nexec z3 \"$@\"\n");
+    File.SetUnixFileMode(solverPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    var options = CommandLineOptions.FromArguments(TextWriter.Null, "/proverOpt:PROVER_PATH=" + solverPath);
+    using var engine = ExecutionEngine.CreateWithoutSharedCache(options);
+    Assert.AreEqual(0, Parser.Parse("procedure P(x: int) { assert x == x; }", "fakeFilename", out var program));
+
+    ThreadPool.GetMinThreads(out var minWorkers, out _);
+    ThreadPool.GetMaxThreads(out var maxWorkers, out var maxCompletionPorts);
+    // Not disposed: the pool may start some of the blocking work items only after the test is done.
+    var unblock = new ManualResetEventSlim();
+    // Capped at its minimum, the pool has no thread for anything queued after these work items until they end.
+    Assert.IsTrue(ThreadPool.SetMaxThreads(minWorkers, maxCompletionPorts));
+    try {
+      for (int i = 0; i < minWorkers; i++) {
+        ThreadPool.UnsafeQueueUserWorkItem(_ => unblock.Wait(), null);
+      }
+      // Driven from the engine's own threads, as the command line drives it, only reading the solver's output could
+      // need the thread pool.
+      var verified = engine.LargeThreadTaskFactory.StartNew(async () => {
+        if (throughVerificationTasks) {
+          var tasks = await engine.GetVerificationTasks(program);
+          return await tasks.Single().TryRun()!.ToTask() is Completed { Result.Outcome: SolverOutcome.Valid };
+        }
+
+        engine.ResolveAndTypecheck(program, "fakeFilename", out _);
+        var stats = new PipelineStatistics();
+        await engine.InferAndVerify(TextWriter.Null, program, stats);
+        return stats.VerifiedCount == 1;
+      }).Unwrap();
+      Assert.IsTrue(verified.Wait(TimeSpan.FromSeconds(5)));
+      Assert.IsTrue(verified.Result);
+    } finally {
+      ThreadPool.SetMaxThreads(maxWorkers, maxCompletionPorts);
+      unblock.Set();
+      File.Delete(solverPath);
+    }
+  }
+
   [Test]
   public async Task DisposeCleansUpThreads()
   {
