@@ -333,6 +333,11 @@ namespace Microsoft.Boogie
 
     public ErrorInformation CreateErrorInformation(VcOutcome vcOutcome, bool forceBplErrors)
     {
+      return CreateErrorInformation(vcOutcome, forceBplErrors, false);
+    }
+
+    public ErrorInformation CreateErrorInformation(VcOutcome vcOutcome, bool forceBplErrors, bool showBplErrorLocation)
+    {
       ErrorInformation errorInfo;
       var cause = vcOutcome switch {
         VcOutcome.TimedOut => "Timed out on",
@@ -344,9 +349,10 @@ namespace Microsoft.Boogie
 
       if (this is CallCounterexample callError)
       {
-        if (callError.FailingRequires.ErrorMessage == null || forceBplErrors)
+        if (callError.FailingRequires.ErrorMessage == null || forceBplErrors || showBplErrorLocation)
         {
-          string msg = callError.FailingCall.Description.FailureDescription;
+          string msg = !forceBplErrors && callError.FailingRequires.ErrorMessage != null
+            ? callError.FailingRequires.ErrorMessage : callError.FailingCall.Description.FailureDescription;
           errorInfo = ErrorInformation.Create(callError.FailingCall.tok, msg, cause);
           errorInfo.Kind = ErrorKind.Precondition;
           errorInfo.AddAuxInfo(callError.FailingRequires.tok,
@@ -360,9 +366,11 @@ namespace Microsoft.Boogie
       }
       else if (this is ReturnCounterexample returnError)
       {
-        if (returnError.FailingEnsures.ErrorMessage == null || forceBplErrors)
+        if (returnError.FailingEnsures.ErrorMessage == null || forceBplErrors || showBplErrorLocation)
         {
-          errorInfo = ErrorInformation.Create(returnError.FailingReturn.tok, returnError.FailingReturn.Description.FailureDescription, cause);
+          string msg = !forceBplErrors && returnError.FailingEnsures.ErrorMessage != null
+            ? returnError.FailingEnsures.ErrorMessage : returnError.FailingReturn.Description.FailureDescription;
+          errorInfo = ErrorInformation.Create(returnError.FailingReturn.tok, msg, cause);
           errorInfo.Kind = ErrorKind.Postcondition;
           errorInfo.AddAuxInfo(returnError.FailingEnsures.tok,
             returnError.FailingEnsures.Description.FailureDescription,
@@ -406,9 +414,10 @@ namespace Microsoft.Boogie
         }
         else
         {
-          if (failingAssert.ErrorMessage == null || forceBplErrors)
+          if (failingAssert.ErrorMessage == null || forceBplErrors || showBplErrorLocation)
           {
-            string msg = failingAssert.Description.FailureDescription;
+            string msg = !forceBplErrors && failingAssert.ErrorMessage != null
+              ? failingAssert.ErrorMessage : failingAssert.Description.FailureDescription;
             errorInfo = ErrorInformation.Create(failingAssert.tok, msg, cause);
             errorInfo.Kind = ErrorKind.Assertion;
           }

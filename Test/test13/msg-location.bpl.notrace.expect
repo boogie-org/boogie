@@ -1,0 +1,8 @@
+msg-location.bpl(13,5): Error: shared message
+msg-location.bpl(15,5): Error: shared message
+msg-location.bpl(27,3): Error: precondition message
+msg-location.bpl(20,3): Related location: this is the precondition that could not be proved
+msg-location.bpl(33,3): Error: postcondition message
+msg-location.bpl(31,3): Related location: this is the postcondition that could not be proved
+
+Boogie program verifier finished with 1 verified, 4 errors

@@ -31,6 +31,7 @@ public interface ExecutionEngineOptions : HoudiniOptions, ConcurrencyOptions
   int PrintErrorModel { get; }
   int EnhancedErrorMessages { get; }
   bool ForceBplErrors { get; }
+  bool ShowBplErrorLocation => false;
   bool PrintAssignment { get; }
   bool ExtractLoops { get; }
   TextWriter ModelWriter { get; }

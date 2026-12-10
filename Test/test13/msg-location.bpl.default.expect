@@ -1,0 +1,14 @@
+shared message
+Execution trace:
+    msg-location.bpl(12,3): anon0
+shared message
+Execution trace:
+    msg-location.bpl(12,3): anon0
+precondition message
+Execution trace:
+    msg-location.bpl(27,3): anon0
+postcondition message
+Execution trace:
+    msg-location.bpl(33,3): anon0
+
+Boogie program verifier finished with 1 verified, 4 errors

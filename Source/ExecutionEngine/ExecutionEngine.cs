@@ -1420,7 +1420,7 @@ namespace Microsoft.Boogie
           continue;
         }
 
-        var errorInfo = error.CreateErrorInformation(vcOutcome, Options.ForceBplErrors);
+        var errorInfo = error.CreateErrorInformation(vcOutcome, Options.ForceBplErrors, Options.ShowBplErrorLocation);
         errorInfo.ImplementationName = implName;
 
         if (Options.XmlSink != null)

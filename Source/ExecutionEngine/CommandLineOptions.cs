@@ -391,6 +391,7 @@ namespace Microsoft.Boogie
 
     public string PrintCFGPrefix { get; set; }
     public bool ForceBplErrors { get; set; } = false;
+    public bool ShowBplErrorLocation { get; set; } = false;
 
     public bool UseArrayTheory => !useArrayAxioms && TypeEncodingMethod == CoreOptions.TypeEncoding.Monomorphic;
 
@@ -1346,6 +1347,7 @@ namespace Microsoft.Boogie
               ps.CheckBooleanFlag("traceTimes", x => TraceTimes = x) ||
               ps.CheckBooleanFlag("tracePOs", x => TraceProofObligations = x) ||
               ps.CheckBooleanFlag("forceBplErrors", x => ForceBplErrors = x) ||
+              ps.CheckBooleanFlag("showBplErrorLocation", x => ShowBplErrorLocation = x) ||
               ps.CheckBooleanFlag("noResolve", x => NoResolve = x) ||
               ps.CheckBooleanFlag("noTypecheck", x => NoTypecheck = x) ||
               ps.CheckBooleanFlag("overlookTypeErrors", x => OverlookBoogieTypeErrors = x) ||
@@ -1697,6 +1699,8 @@ namespace Microsoft.Boogie
      {:msg <string>}
        Prints <string> rather than the standard message for assertion failure.
        Also applicable to requires and ensures declarations.
+       Execution traces are still printed unless /errorTrace:0 is used.
+       Use /showBplErrorLocation to include Boogie source locations as well.
 
   ---- On statements ---------------------------------------------------------
 
@@ -1883,6 +1887,9 @@ namespace Microsoft.Boogie
                 (also included in the /trace output)
   /forceBplErrors
                 show boogie errors even if {:msg ...} attribute is present
+  /showBplErrorLocation
+                include Boogie locations and related information with {:msg ...}
+                errors; /forceBplErrors overrides the custom message
   /break        launch and break into debugger
 
   ---- Civl options ----------------------------------------------------------
