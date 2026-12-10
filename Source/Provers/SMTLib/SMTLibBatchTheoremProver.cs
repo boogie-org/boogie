@@ -215,11 +215,11 @@ namespace Microsoft.Boogie.SMTLib
 
         FlushLogFile();
 
-        Close();
+        CloseProcess();
 
         return result;
       } finally {
-        Close();
+        CloseProcess();
       }
     }
 
@@ -318,18 +318,27 @@ namespace Microsoft.Boogie.SMTLib
 
     protected void SetupProcess()
     {
+      ThrowIfClosed();
       Process?.Close();
       Process = libOptions.CreateSolver(libOptions, options);
+      // In case Close ran while the solver started.
+      ThrowIfClosed();
 
       Process.AddErrorHandler(HandleProverError);
     }
 
+    // Ends this check's solver. The next check starts another one, unless the prover is closed.
+    private void CloseProcess()
+    {
+      Interlocked.Exchange(ref Process, null)?.Close();
+      CloseLogFile();
+    }
+
     public override void Close()
     {
+      closed = true;
       base.Close();
-      Process?.Close();
-      Process = null;
-      CloseLogFile();
+      CloseProcess();
     }
   }
 }
