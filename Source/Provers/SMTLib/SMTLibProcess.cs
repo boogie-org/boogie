@@ -108,7 +108,8 @@ namespace Microsoft.Boogie.SMTLib
       if (!Monitor.TryEnter(inputLock))
       {
         solverToTerminate.Kill();
-        // Kill leaves the solver's children running, and they may keep reading the input.
+        // Kill doesn't reach processes the solver started, such as z3 run by a script that doesn't exec it, and they
+        // may keep reading the input.
         _ = Task.Run(IndicateEndOfInput);
         return;
       }
