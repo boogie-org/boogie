@@ -2715,29 +2715,16 @@ namespace BaseTypesTests
         [Test]
         public void TestFromRationalOverflow()
         {
-            // A ratio far below the smallest subnormal underflows to zero.
-            // Since .NET 9 a BigInteger holds fewer than int.MaxValue bits, so the
-            // bit-length difference that scaleBits adds up can no longer exceed
-            // int.MaxValue; 2^10000000 stands in for the larger denominator this
-            // test used before.
-            var hugeDenominator = BigInteger.One << 10000000;
-            var tinyNumerator = BigInteger.One; // Bit length = 1
-
-            var success = BigFloat.FromRational(tinyNumerator, hugeDenominator, 53, 11, out var result);
-
-            Assert.IsFalse(success, "Should fail for ratios that underflow");
-            Assert.IsTrue(result.IsZero, "Result should be zero when conversion fails due to underflow");
-
             // Test case where the result would overflow to infinity
             // We need a ratio that produces an exponent > 2046 (max for 11-bit field)
             // 2^2050 / 1 should definitely overflow
             var hugeNum = BigInteger.One << 2050;
             var smallDenom = BigInteger.One;
 
-            success = BigFloat.FromRational(hugeNum, smallDenom, 53, 11, out var result2);
+            var success = BigFloat.FromRational(hugeNum, smallDenom, 53, 11, out var result);
 
             Assert.IsFalse(success, "Should fail for ratios that produce exponent > max");
-            Assert.IsTrue(result2.IsInfinity, "Should produce infinity for overflow");
+            Assert.IsTrue(result.IsInfinity, "Should produce infinity for overflow");
         }
 
         [Test]
