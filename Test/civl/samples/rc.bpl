@@ -58,6 +58,7 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} ReadLow({:linear} tag: One (Tag X)) returns (val: int);
 refines atomic action {:layer 1} _
+asserts Map_Contains(counters, One(tag->val->loc));
 {
     var one_loc: One Loc;
 
@@ -67,6 +68,7 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} WriteLow({:linear} tag: One (Tag X), val: int);
 refines atomic action {:layer 1} _
+asserts Map_Contains(counters, One(tag->val->loc));
 {
     var one_loc: One Loc;
 
@@ -76,6 +78,7 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} DropReferenceCount({:linear_in} tag: One (Tag X));
 refines atomic action {:layer 1} _
+asserts Map_Contains(counters, One(tag->val->loc));
 {
     var one_loc: One Loc;
     var counter: Counter;

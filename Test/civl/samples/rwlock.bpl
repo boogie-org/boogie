@@ -56,8 +56,10 @@ refines right action {:layer 1, 1} atomic_acquire_read
 
 yield procedure {:layer 0} release_read({:linear} tid: One Tid);
 refines left action {:layer 1, 1} atomic_release_read
+
+asserts holds_read_lock(tid->val, rwlock);
 {
-    assert holds_read_lock(tid->val, rwlock);
+
     rwlock := RwLock(rwlock->writer, rwlock->readers[tid->val := false]);
 }
 
@@ -71,8 +73,10 @@ refines right action {:layer 1, 1} atomic_acquire_write
 
 yield procedure {:layer 0} release_write({:linear} tid: One Tid);
 refines left action {:layer 1, 1} atomic_release_write
+
+asserts holds_write_lock(tid->val, rwlock);
 {
-    assert holds_write_lock(tid->val, rwlock);
+
     rwlock := RwLock(None(), rwlock->readers);
 }
 
@@ -90,15 +94,19 @@ var {:layer 0, 2} memory: [Addr]Val;
 
 yield procedure {:layer 0} read({:linear} tid: One Tid, a: Addr) returns (v: Val);
 refines both action {:layer 1,1} atomic_read
+
+asserts holds_read_lock(tid->val, rwlock);
 {
-    assert holds_read_lock(tid->val, rwlock);
+
     v := memory[a];
 }
 
 yield procedure {:layer 0} write({:linear} tid: One Tid, a: Addr, v: Val);
 refines both action {:layer 1,1} atomic_write
+
+asserts holds_write_lock(tid->val, rwlock);
 {
-    assert holds_write_lock(tid->val, rwlock);
+
     memory[a] := v;
 }
 

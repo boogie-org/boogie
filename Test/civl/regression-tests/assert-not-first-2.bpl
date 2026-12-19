@@ -7,9 +7,11 @@ requires {:layer 1} (forall x: int :: arr[x] == 1);
     call foo(arr);
 }
 
-atomic action {:layer 1} FOO(arr: [int]int) {
+atomic action {:layer 1} FOO(arr: [int]int)
+asserts (forall x: int :: arr[x] == 1);
+{
     var x: int;
-    assert arr[x] == 1;
+
 }
 
 yield procedure {:layer 0} foo(arr: [int]int);

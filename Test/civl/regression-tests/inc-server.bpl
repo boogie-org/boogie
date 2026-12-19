@@ -52,10 +52,14 @@ preserves perm(p) && x == y;
 
 atomic action {:layer 9} inc_x_perm_atomic ({:linear} p : One int)
 modifies x;
-{ assert perm(p); x := x + 1; }
+
+asserts perm(p);
+{  x := x + 1; }
 
 left action {:layer 9} Client_IncDone_atomic ({:linear_in} p : One int)
-{ assert perm(p) && x == y + 1; }
+
+asserts perm(p) && x == y + 1;
+{  }
 
 yield procedure {:layer 8} inc_x_perm ({:linear} p : One int)
 refines inc_x_perm_atomic;
@@ -77,7 +81,9 @@ modifies x;
 { x := x + 1; }
 
 atomic action {:layer 8} Assertion_atomic ()
-{ assert x == y + 1; }
+
+asserts x == y + 1;
+{  }
 
 yield procedure {:layer 7} inc_x ();
 refines inc_x_atomic;

@@ -2,7 +2,7 @@
 // RUN: %diff "%s.expect" "%t"
 
 /*
-2pc protocol: 
+2pc protocol:
 A transaction needs to be executed at every replica. Every replica executes each step of the transaction
 but does not mark the transaction as complete until the coordinator runs the 2pc protocol to collectively
 decide whether to commit or abort the transaction.
@@ -79,7 +79,7 @@ requires call XidNotInCommitted(xid);
     vrs' := vrs;
 
     call votes, vrs' := vote_all(xid->val, vrs', n);
-    
+
     i := 1;
     while (i <= n)
     invariant {:layer 1} (forall {:pool "J"} j:int :: {:add_to_pool "J", j} 1 <= j && j < i ==> (d == COMMIT() ==> (votes[j] == YES())));
@@ -190,8 +190,10 @@ refines left action {:layer 1, 1} _
 
 yield procedure {:layer 0} add_to_committed_transactions({:linear} xid: One TransactionId);
 refines atomic action {:layer 1, 1} _
+
+asserts (forall xid0: TransactionId :: Set_Contains(committed_transactions, xid0) ==> !Conflict[xid0][xid->val]);
 {
-    assert (forall xid0: TransactionId :: Set_Contains(committed_transactions, xid0) ==> !Conflict[xid0][xid->val]);
+
     committed_transactions := Set_Add(committed_transactions, xid->val);
 }
 
@@ -218,4 +220,4 @@ preserves (forall {:pool "J"} j:int :: {:add_to_pool "J", j} 1 <= j && j < n+1 =
 
 yield invariant {:layer 1} XidNotInCommitted({:linear} xid: One TransactionId);
 preserves !Set_Contains(committed_transactions, xid->val);
- 
+

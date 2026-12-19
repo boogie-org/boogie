@@ -72,18 +72,18 @@ yield procedure {:layer 1} Collect()
 }
 
 pure action PreAlloc({:linear} tid: One Tid, set: [int]bool, allocMap: Bijection) returns (allocMap': Bijection)
+asserts set != Set_Empty();
 {
     var ptr: int;
-    assert set != Set_Empty();
     ptr := Choice(set);
     allocMap' := Bijection(Map_Update(allocMap->tidToPtr, tid->val, ptr), Map_Update(allocMap->ptrToTid, ptr, tid->val));
 }
 
 pure action Alloc(tid: Tid, ptr: int, allocMap: Bijection) returns (allocMap': Bijection)
+asserts Map_Contains(allocMap->tidToPtr, tid);
 {
     var tid': Tid;
     var ptr': int;
-    assert Map_Contains(allocMap->tidToPtr, tid);
     allocMap' := allocMap;
     if (Map_Contains(allocMap'->ptrToTid, ptr)) {
         // swap
@@ -105,8 +105,10 @@ refines atomic action {:layer 1} AtomicDecrementFreeSpace
 
 yield procedure {:layer 0} AllocIfPtrFree({:linear} tid: One Tid, ptr: int) returns (spaceFound:bool);
 refines atomic action {:layer 1} AtomicAllocIfPtrFree
+
+asserts memAddr(ptr);
 {
-    assert memAddr(ptr);
+
     spaceFound := isFree[ptr];
     if (spaceFound) {
         isFree[ptr] := false;

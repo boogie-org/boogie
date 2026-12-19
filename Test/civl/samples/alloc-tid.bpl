@@ -112,6 +112,7 @@ refines atomic action {:layer 1,1} AtomicAllocateLow
 
 pure action MakeLinear(i: int, {:linear_in} unallocated: UnitMap (One int))
 returns ({:linear} tid: One int, {:linear} unallocated': UnitMap (One int))
+asserts Map_Contains(unallocated, One(i));
 {
   unallocated' := unallocated;
   tid := One(i);

@@ -9,11 +9,13 @@ modifies x;
 
 // Error: Gate failure of ass_eq_1 not preserved by inc
 atomic action {:layer 1} ass_eq_1 ()
-{ assert x == 1; }
+asserts x == 1;
+{  }
 
 // Correct
 atomic action {:layer 1} ass_leq_1 ()
-{ assert x <= 1; }
+asserts x <= 1;
+{  }
 
 // Error: init and inc do not commute
 atomic action {:layer 1} init ()

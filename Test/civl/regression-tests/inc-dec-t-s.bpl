@@ -27,14 +27,18 @@ preserves call Inv();
 
 yield procedure {:layer 0} inc_t ();
 refines right action {:layer 1} INC_T
+
+asserts s <= t;
 {
-  assert s <= t;
+
   t := t + 1;
 }
 
 yield procedure {:layer 0} inc_s ();
 refines atomic action {:layer 1} INC_S
+
+asserts s < t;
 {
-  assert s < t;
+
   s := s + 1;
 }

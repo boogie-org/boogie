@@ -154,6 +154,7 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} ReadNext(loc_n: Loc) returns (next: Option Loc);
 refines atomic action {:layer 1} _
+asserts Map_Contains(queue->nodes, One(loc_n));
 {
   var node: Node X;
 
@@ -163,6 +164,7 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} ReadValue(loc_n: Loc) returns (value: X);
 refines atomic action {:layer 1} _
+asserts Map_Contains(queue->nodes, One(loc_n));
 {
   var node: Node X;
 
@@ -200,6 +202,7 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} CASTailNext(t: Loc, loc: Loc) returns (success: bool);
 refines atomic action {:layer 1} _
+asserts Map_Contains(queue->nodes, One(t));
 {
   var one_loc: One Loc;
   var old_next: Option Loc;

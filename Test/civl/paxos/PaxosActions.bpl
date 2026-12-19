@@ -36,10 +36,9 @@ preserves (exists n: Node :: Node(n) && Set_Contains(voteChannelPermissions->dom
 
 left action {:layer 2} A_Join(r: Round, n: Node, {:linear_in} p: One Permission)
 requires call JoinPre(r);
+asserts Round(r) && Node(n);
+asserts p->val == JoinPerm(r, n);
 {
-  assert Round(r) && Node(n);
-  assert p->val == JoinPerm(r, n);
-
   assume
     {:add_to_pool "Round", r, r-1}
     {:add_to_pool "Node", n}
@@ -55,13 +54,13 @@ requires call JoinPre(r);
 left action {:layer 2} A_ProcessJoinResponse(r: Round, {:linear} roundPermission: One Permission, {:linear} votePermissions: UnitMap (One Permission))
 returns (joinResponse: JoinResponse)
 requires call JoinResponsePre(r, roundPermission);
+asserts Round(r) && roundPermission->val == RoundPerm(r) && votePermissions->dom == VotePermissions(r);
 {
   var {:pool "A"} n: Node;
   var joinPerm: One Permission;
   var {:pool "C"} lastVoteRound: int;
   var {:pool "B"} lastVoteValue: Value;
 
-  assert Round(r) && roundPermission->val == RoundPerm(r) && votePermissions->dom == VotePermissions(r);
   joinPerm := One(JoinPerm(r, n));
   assume Node(n) && Set_Contains(joinChannelPermissions->dom, joinPerm);
   call One_Get(joinChannelPermissions, joinPerm);
@@ -81,12 +80,11 @@ requires call JoinResponsePre(r, roundPermission);
 
 left action {:layer 2} A_Vote(r: Round, n: Node, v: Value, {:linear_in} p: One Permission)
 requires call VotePre(r);
+asserts Round(r) && Node(n);
+asserts p->val == VotePerm(r, n);
+asserts IsActive(status[r], v);
+asserts !voteInfo[r][n];
 {
-  assert Round(r) && Node(n);
-  assert p->val == VotePerm(r, n);
-  assert IsActive(status[r], v);
-  assert !voteInfo[r][n];
-
   assume
     {:add_to_pool "Round", r, r-1}
     {:add_to_pool "Node", n}
@@ -102,11 +100,11 @@ requires call VotePre(r);
 
 left action {:layer 2} A_ProcessVoteResponse(r: Round, {:linear} roundPermission: One Permission) returns (voteResponse: VoteResponse)
 requires call VoteResponsePre(r, roundPermission);
+asserts Round(r) && roundPermission->val == RoundPerm(r);
 {
   var {:pool "A"} n: Node;
   var votePerm: One Permission;
 
-  assert Round(r) && roundPermission->val == RoundPerm(r);
   votePerm := One(VotePerm(r, n));
   assume Node(n) && Set_Contains(voteChannelPermissions->dom, votePerm);
   call One_Get(voteChannelPermissions, votePerm);

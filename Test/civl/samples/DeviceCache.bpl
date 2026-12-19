@@ -127,39 +127,63 @@ preserves call YieldToReadCache(tid, old(currsize));
 
 yield procedure {:layer 0} Init({:linear_in} xls: UnitMap (One X));
 refines atomic action {:layer 1} AtomicInit
-{ assert xls->dom == MapConst(true); currsize := 0; newsize := 0; lock := nil; ghostLock := nil; }
+
+asserts xls->dom == MapConst(true);
+{  currsize := 0; newsize := 0; lock := nil; ghostLock := nil; }
 
 yield procedure {:layer 0} ReadCurrsize({:linear} tid: One X) returns (val: int);
 refines right action {:layer 1} AtomicReadCurrsize
-{ assert tid->val != nil; assert lock == tid->val || ghostLock == tid->val; val := currsize; }
+
+asserts tid->val != nil;
+asserts lock == tid->val || ghostLock == tid->val;
+{   val := currsize; }
 
 yield procedure {:layer 0} ReadNewsize({:linear} tid: One X) returns (val: int);
 refines right action {:layer 1} AtomicReadNewsize
-{ assert tid->val != nil; assert lock == tid->val || ghostLock == tid->val; val := newsize; }
+
+asserts tid->val != nil;
+asserts lock == tid->val || ghostLock == tid->val;
+{   val := newsize; }
 
 yield procedure {:layer 0} WriteNewsize({:linear} tid: One X, val: int);
 refines atomic action {:layer 1} AtomicWriteNewsize
-{ assert tid->val != nil; assert lock == tid->val && ghostLock == nil; newsize := val; ghostLock := tid->val; }
+
+asserts tid->val != nil;
+asserts lock == tid->val && ghostLock == nil;
+{   newsize := val; ghostLock := tid->val; }
 
 yield procedure {:layer 0} WriteCurrsize({:linear} tid: One X, val: int);
 refines atomic action {:layer 1} AtomicWriteCurrsize
-{ assert tid->val != nil; assert lock == tid->val && ghostLock == tid->val; currsize := val; ghostLock := nil; }
+
+asserts tid->val != nil;
+asserts lock == tid->val && ghostLock == tid->val;
+{   currsize := val; ghostLock := nil; }
 
 yield procedure {:layer 0} ReadCacheEntry({:linear} tid: One X, index: int);
 refines atomic action {:layer 1} AtomicReadCacheEntry
-{ assert 0 <= index && index < currsize; }
+
+asserts 0 <= index && index < currsize;
+{  }
 
 yield procedure {:layer 0} WriteCacheEntry({:linear} tid: One X, index: int);
 refines right action {:layer 1} AtomicWriteCacheEntry
-{ assert tid->val != nil; assert currsize <= index && ghostLock == tid->val; }
+
+asserts tid->val != nil;
+asserts currsize <= index && ghostLock == tid->val;
+{   }
 
 yield procedure {:layer 0} acquire({:linear} tid: One X);
 refines right action {:layer 1} atomic_acquire
-{ assert tid->val != nil; assume lock == nil; lock := tid->val; }
+
+asserts tid->val != nil;
+{  assume lock == nil; lock := tid->val; }
 
 yield procedure {:layer 0} release({:linear} tid: One X);
 refines left action {:layer 1} atomic_release
-{ assert tid->val != nil; assert lock == tid->val; lock := nil; }
+
+asserts tid->val != nil;
+asserts lock == tid->val;
+{   lock := nil; }
 
 yield procedure {:layer 0} AllocateLow() returns ({:linear} tid: One X);
 refines atomic action {:layer 1} AtomicAllocateLow

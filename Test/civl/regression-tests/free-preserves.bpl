@@ -24,6 +24,7 @@ refines Foo;
 
 atomic action {:layer 1} Foo(index: Index)
 modifies entries;
+asserts Map_Contains(entries, One(index));
 {
     var one_index: One Index;
     var entry: Entry;

@@ -18,7 +18,9 @@ refines atomic action _ { x' := x; }
 yield procedure {:layer 1} Bar({:linear_in} a: UnitMap (One int), i: int)
     returns ({:linear} a': UnitMap (One int), {:linear} b: One int)
 requires {:layer 1} Map_Contains(a, One(i));
-refines atomic action _ { a' := a; b := One(i); call One_Get(a', b); }
+refines atomic action _
+asserts Map_Contains(a, One(i));
+{ a' := a; b := One(i); call One_Get(a', b); }
 {
     a' := a;
     b := One(i);

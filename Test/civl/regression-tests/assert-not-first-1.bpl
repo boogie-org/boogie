@@ -11,10 +11,12 @@ atomic action {:layer 1} BAR(b: bool, i: int) returns (o: int) {
     call o := FOO(b, i);
 }
 
-atomic action {:layer 1} FOO(b: bool, i: int) returns (o: int) {
+atomic action {:layer 1} FOO(b: bool, i: int) returns (o: int)
+asserts b ==> i + 1 > 0;
+{
     if (b) {
         o := i + 1;
-        assert o > 0;
+
     }
 }
 

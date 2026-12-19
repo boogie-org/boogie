@@ -10,72 +10,65 @@ namespace VC
   public class CheckerPool
   {
     private readonly ConcurrentStack<Checker> availableCheckers = new();
-    private readonly SemaphoreSlim checkersSemaphore;
+    private readonly SemaphoreSlim checkerPoolSemaphore;
     private bool disposed;
+    private int numCreatedCheckers;
+
+    private bool Disposed
+    {
+      get
+      {
+        lock (this) {
+          return disposed;
+        }
+      }
+      set
+      {
+        lock (this) {
+          disposed = value;
+        }
+      }
+    }
 
     public VCGenOptions Options { get; }
 
     public CheckerPool(VCGenOptions options)
     {
       Options = options;
-      checkersSemaphore = new(options.VcsCores);
+      checkerPoolSemaphore = new(options.VcsCores);
     }
 
     public async Task<Checker> FindCheckerFor(Program program, Split? split, CancellationToken cancellationToken)
     {
-      await checkersSemaphore.WaitAsync(cancellationToken);
+      await checkerPoolSemaphore.WaitAsync(cancellationToken);
       try {
+        cancellationToken.ThrowIfCancellationRequested();
+        ObjectDisposedException.ThrowIf(Disposed, this);
         if (!availableCheckers.TryPop(out var checker)) {
-          checker ??= CreateNewChecker();
+          checker = CreateNewChecker();
         }
-        PrepareChecker(program, split, checker);
+        checker.Prepare(program, split);
         return checker;
       } catch (Exception) {
-        checkersSemaphore.Release();
+        ReleaseCheckerPoolSemaphore();
         throw;
       }
     }
 
-    private int createdCheckers;
     private Checker CreateNewChecker()
     {
-      if (disposed)
-      {
-        throw new ObjectDisposedException(nameof(CheckerPool));
-      }
-      
       var log = Options.ProverLogFilePath;
-      var index = Interlocked.Increment(ref createdCheckers) - 1;
+      var index = Interlocked.Increment(ref numCreatedCheckers) - 1;
       if (log != null && !log.Contains("@PROC@") && index > 0) {
         log = log + "." + index;
       }
-
       return new Checker(this, log, Options.ProverLogFileAppend);
     }
 
     public void Dispose()
     {
-      lock(availableCheckers)
-      {
-        disposed = true;
-        checkersSemaphore.Dispose();
-        while (availableCheckers.TryPop(out var checker)) {
-          checker.Close();
-        }
-      }
-    }
-
-    void PrepareChecker(Program program, Split? split, Checker checker)
-    {
-      if (checker.WillingToHandle(program) && 
-          (split == null || checker.SolverOptions.RandomSeed == split.RandomSeed && !Options.Prune))
-      {
-        checker.GetReady();
-        return;
-      }
-
-      checker.Target(program, checker.TheoremProver.Context, split);
-      checker.GetReady();
+      Disposed = true;
+      Drain();
     }
 
     public void AddChecker(Checker checker)
@@ -83,20 +76,27 @@ namespace VC
       if (checker.IsClosed) {
         throw new Exception();
       }
-
-      lock (availableCheckers) {
-        if (disposed) {
-          checker.Close();
-          return;
-        }
-        availableCheckers.Push(checker);
-        checkersSemaphore.Release();
-      }
+      availableCheckers.Push(checker);
+      ReleaseCheckerPoolSemaphore();
     }
 
-    public void CheckerDied()
+    public void ReleaseCheckerPoolSemaphore()
     {
-      checkersSemaphore.Release();
+      checkerPoolSemaphore.Release();
+      Drain();
+    }
+
+    // This method closes the checkers in the pool.
+    // It is called whenever an operation releases checkerPoolSemaphore.
+    private void Drain()
+    {
+      if (!Disposed)
+      {
+        return;
+      }
+      while (availableCheckers.TryPop(out var checker)) {
+        checker.Close();
+      }
     }
   }
 }

@@ -250,7 +250,8 @@ refines atomic action {:layer 2} _ {
 
 yield procedure {:layer 1} cache_evict_req#1(i: CacheId, ca: CacheAddr) returns (result: Result, ma: MemAddr, value: Value, {:linear} {:layer 1} drp: UnitMap (One CachePermission))
 preserves call YieldInv#1();
-refines atomic action {:layer 2} _ {
+refines atomic action {:layer 2} _
+{
   var line: CacheLine;
 
   result := Fail();
@@ -326,9 +327,10 @@ refines atomic action {:layer 2} _ {
 
 yield procedure {:layer 1} cache_nop_resp#1(i: CacheId, ma: MemAddr, {:linear_in} {:layer 1} drp: UnitMap (One CachePermission), {:linear} {:layer 1} dp: UnitMap (One DirPermission))
 preserves call YieldInv#1();
-refines atomic action {:layer 2} _ {
-  assert Map_Contains(drp, One(CachePermission(i, Hash(ma))));
-  assert dp->dom == WholeDirPermission(ma);
+refines atomic action {:layer 2} _
+asserts Map_Contains(drp, One(CachePermission(i, Hash(ma))));
+asserts dp->dom == WholeDirPermission(ma);
+{
   call Map_Join(cachePermissions, drp);
 }
 {
@@ -337,15 +339,16 @@ refines atomic action {:layer 2} _ {
 
 yield procedure {:layer 1} cache_evict_resp#1(i: CacheId, ma: MemAddr, {:linear_in} {:layer 1} drp: UnitMap (One CachePermission), {:linear} {:layer 1} dp: UnitMap (One DirPermission))
 preserves call YieldInv#1();
-refines atomic action {:layer 2} _ {
+refines atomic action {:layer 2} _
+asserts Map_Contains(drp, One(CachePermission(i, Hash(ma))));
+asserts dp->dom == WholeDirPermission(ma);
+asserts cache[i][Hash(ma)]->ma == ma;
+{
   var ca: CacheAddr;
   var line: CacheLine;
 
   ca := Hash(ma);
   line := cache[i][ca];
-  assert Map_Contains(drp, One(CachePermission(i, ca)));
-  assert dp->dom == WholeDirPermission(ma);
-  assert line->ma == ma;
   assume {:add_to_pool "DirPermission", One(DirPermission(i0, ma))} true;
   cache[i][ca]->state := Invalid();
   call Map_Join(cachePermissions, drp);
@@ -371,17 +374,18 @@ but asserting that ma field of this cache line are equal to ma1 and ma2, respect
 
 yield procedure {:layer 1} cache_read_resp#1(i: CacheId, ma: MemAddr, v: Value, s: State, {:linear_in} {:layer 1} drp: UnitMap (One CachePermission), {:linear} {:layer 1} dp: UnitMap (One DirPermission))
 preserves call YieldInv#1();
-refines left action {:layer 2} _ {
+refines left action {:layer 2} _
+asserts dp->dom == WholeDirPermission(ma);  
+asserts s == Shared() || s == Exclusive();
+asserts Map_Contains(drp, One(CachePermission(i, Hash(ma))));
+asserts cache[i][Hash(ma)]->state == Invalid() || cache[i][Hash(ma)]->state == Shared();
+asserts cache[i][Hash(ma)]->ma == ma;
+{
   var ca: CacheAddr;
   var line: CacheLine;
 
-  assert dp->dom == WholeDirPermission(ma);  
-  assert s == Shared() || s == Exclusive();
   ca := Hash(ma);
-  assert Map_Contains(drp, One(CachePermission(i, ca)));
   line := cache[i][ca];
-  assert line->state == Invalid() || line->state == Shared();
-  assert line->ma == ma;
   assume {:add_to_pool "DirPermission", One(DirPermission(i0, ma))} true;
   if (line->state == Invalid()) {
     cache[i][ca] := CacheLine(ma, v, s);
@@ -397,15 +401,15 @@ refines left action {:layer 2} _ {
 }
 
 yield procedure {:layer 1} cache_invalidate_shd#1(i: CacheId, ma: MemAddr, s: State, {:linear} {:layer 1} dp: UnitMap (One DirPermission))
-refines left action {:layer 2} _ {
-  var ca: CacheAddr;
-
-  assert Map_Contains(dp, One(DirPermission(i, ma)));
+refines left action {:layer 2} _
+asserts Map_Contains(dp, One(DirPermission(i, ma)));
+asserts {:add_to_pool "DirPermission", One(DirPermission(i, ma))} true;
+asserts (forall {:pool "X"} j: CacheId :: {:add_to_pool "X", j} (var line := cache[j][Hash(ma)]; line->ma == ma ==> line->state == Invalid() || line->state == Shared()));
+asserts s == Invalid();
+// this assertion accompanies the relaxation in cache_read#1 to allow cache_invalidate_shd#1 to commute to the left of cache_read#1
+asserts cache[i][Hash(ma)] == CacheLine(ma, absMem[ma], Shared());
+{
   assume {:add_to_pool "DirPermission", One(DirPermission(i, ma))} true;
-  ca := Hash(ma);
-  assert (forall {:pool "X"} j: CacheId :: {:add_to_pool "X", j} (var line := cache[j][ca]; line->ma == ma ==> line->state == Invalid() || line->state == Shared()));
-  // this assertion accompanies the relaxation in cache_read#1 to allow cache_invalidate_shd#1 to commute to the left of cache_read#1
-  assert cache[i][ca]->value == absMem[ma];
   call cache := primitive_cache_invalidate_shd(cache, i, ma, s);
 }
 {
@@ -413,8 +417,13 @@ refines left action {:layer 2} _ {
 }
 
 yield procedure {:layer 1} cache_invalidate_exc#1(i: CacheId, ma: MemAddr, s: State, {:linear} {:layer 1} dp: UnitMap (One DirPermission)) returns (value: Value)
-refines atomic action {:layer 2} _ {
-  assert dp->dom == WholeDirPermission(ma);
+refines atomic action {:layer 2} _
+asserts dp->dom == WholeDirPermission(ma);
+asserts {:add_to_pool "DirPermission", One(DirPermission(i0, ma))} true;
+asserts s == Invalid() || s == Shared();
+asserts cache[i][Hash(ma)]->state == Exclusive() || cache[i][Hash(ma)]->state == Modified();
+asserts cache[i][Hash(ma)]->ma == ma;
+{
   assume {:add_to_pool "DirPermission", One(DirPermission(i0, ma))} true;
   call cache, value := primitive_cache_invalidate_exc(cache, i, ma, s);
 }
@@ -511,67 +520,75 @@ modifies cache;
 }
 
 yield procedure {:layer 0} cache_evict_resp#0(i: CacheId, ma: MemAddr);
-refines atomic action {:layer 1} _ {
+refines atomic action {:layer 1} _
+asserts cache[i][Hash(ma)]->ma == ma;
+{
   var ca: CacheAddr;
   var line: CacheLine;
 
   ca := Hash(ma);
   line := cache[i][ca];
-  assert line->ma == ma;
   cache[i][ca]->state := Invalid();
   cacheBusy[i][ca] := false;
 }
 
 yield procedure {:layer 0} cache_read_resp#0(i: CacheId, ma: MemAddr, v: Value, s: State);
-refines atomic action {:layer 1} _ {
+refines atomic action {:layer 1} _
+asserts s == Shared() || s == Exclusive();
+asserts cache[i][Hash(ma)]->state == Invalid() || cache[i][Hash(ma)]->state == Shared();
+asserts cache[i][Hash(ma)]->ma == ma;
+{
   var ca: CacheAddr;
   var line: CacheLine;
 
-  assert s == Shared() || s == Exclusive();
   ca := Hash(ma);
   line := cache[i][ca];
-  assert line->state == Invalid() || line->state == Shared();
-  assert line->ma == ma;
   cache[i][ca] := CacheLine(ma, if line->state == Invalid() then v else line->value, s);
   cacheBusy[i][ca] := false;
 }
 
 yield procedure {:layer 0} cache_invalidate_shd#0(i: CacheId, ma: MemAddr, s: State);
-refines atomic action {:layer 1} _ {
+refines atomic action {:layer 1} _
+asserts s == Invalid();
+asserts cache[i][Hash(ma)]->state == Shared();
+asserts cache[i][Hash(ma)]->ma == ma;
+{
   call cache := primitive_cache_invalidate_shd(cache, i, ma, s);
 }
 
 pure action primitive_cache_invalidate_shd(cache: [CacheId][CacheAddr]CacheLine, i: CacheId, ma: MemAddr, s: State)
   returns (cache': [CacheId][CacheAddr]CacheLine)
+asserts s == Invalid();
+asserts cache[i][Hash(ma)]->state == Shared();
+asserts cache[i][Hash(ma)]->ma == ma;
 {
   var ca: CacheAddr;
-  var line: CacheLine;
 
-  assert s == Invalid();
   ca := Hash(ma);
-  line := cache[i][ca];
-  assert line->state == Shared();
-  assert line->ma == ma;
   cache' := cache;
   cache'[i][ca]->state := s;
 }
 
 yield procedure {:layer 0} cache_invalidate_exc#0(i: CacheId, ma: MemAddr, s: State) returns (value: Value);
-refines atomic action {:layer 1} _ {
+refines atomic action {:layer 1} _
+asserts s == Invalid() || s == Shared();
+asserts cache[i][Hash(ma)]->state == Exclusive() || cache[i][Hash(ma)]->state == Modified();
+asserts cache[i][Hash(ma)]->ma == ma;
+{
   call cache, value := primitive_cache_invalidate_exc(cache, i, ma, s);
 }
 
 pure action primitive_cache_invalidate_exc(cache: [CacheId][CacheAddr]CacheLine, i: CacheId, ma: MemAddr, s: State)
   returns (cache': [CacheId][CacheAddr]CacheLine, value: Value)
+asserts s == Invalid() || s == Shared();
+asserts cache[i][Hash(ma)]->state == Exclusive() || cache[i][Hash(ma)]->state == Modified();
+asserts cache[i][Hash(ma)]->ma == ma;
 {
   var ca: CacheAddr;
   var line: CacheLine;
 
-  assert s == Invalid() || s == Shared();
   ca := Hash(ma);
   line := cache[i][ca];
-  assert line->state == Exclusive() || line->state == Modified();
-  assert line->ma == ma;
   value := line->value;
   cache' := cache;
   cache'[i][ca]->state := s;
@@ -675,7 +692,9 @@ ensures {:layer 2} dp == dp';
 
 yield procedure {:layer 1} get_victim(victim: CacheId, ma: MemAddr, {:layer 1} {:linear_in} dp: UnitMap (One DirPermission))
 returns ({:linear} {:layer 1} dpOne: UnitMap (One DirPermission), {:linear} {:layer 1} dp': UnitMap (One DirPermission))
-refines both action {:layer 2} _ {
+refines both action {:layer 2} _
+asserts Map_Contains(dp, One(DirPermission(victim, ma)));
+{
   dp' := dp;
   call dpOne := Map_Split(dp', Set_Singleton(One(DirPermission(victim, ma))));
 }
@@ -709,8 +728,9 @@ refines right action {:layer 2} _ {
 
 yield procedure {:layer 1} dir_req_end(ma: MemAddr, dirState: DirState, {:layer 1} {:linear_in} dp: UnitMap (One DirPermission))
 preserves call YieldInv#1();
-refines left action {:layer 2} _ {
-  assert dp->dom == WholeDirPermission(ma);
+refines left action {:layer 2} _
+asserts dp->dom == WholeDirPermission(ma);
+{
   assume {:add_to_pool "DirPermission", One(DirPermission(i0, ma))} true;
   dir[ma] := dirState;
   call Map_Join(dirPermissions, dp);
@@ -737,8 +757,9 @@ refines atomic action {:layer 1} _ {
 
 /// Memory
 yield procedure {:layer 1} read_mem(ma: MemAddr, {:linear} {:layer 1} dp: UnitMap (One DirPermission)) returns (value: Value)
-refines both action {:layer 2} _ {
-  assert dp->dom == WholeDirPermission(ma);
+refines both action {:layer 2} _
+asserts dp->dom == WholeDirPermission(ma);
+{
   assume {:add_to_pool "DirPermission", One(DirPermission(i0, ma))} true;
   value := mem[ma];
 }
@@ -747,8 +768,9 @@ refines both action {:layer 2} _ {
 }
 
 yield procedure {:layer 1} write_mem(ma: MemAddr, value: Value, {:linear} {:layer 1} dp: UnitMap (One DirPermission))
-refines both action {:layer 2} _ {
-  assert dp->dom == WholeDirPermission(ma);
+refines both action {:layer 2} _
+asserts dp->dom == WholeDirPermission(ma);
+{
   assume {:add_to_pool "DirPermission", One(DirPermission(i0, ma))} true;
   mem[ma] := value;
 }

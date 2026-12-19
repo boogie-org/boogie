@@ -4,8 +4,8 @@
 var {:layer 1,1} g:int;
 
 pure action P(x:int)
+asserts x == 0;
 {
-  assert x == 0;
 }
 
 yield procedure {:layer 1} Y(x:int)

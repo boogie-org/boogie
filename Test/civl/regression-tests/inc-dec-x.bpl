@@ -26,14 +26,18 @@ preserves call Inv();
 
 yield procedure {:layer 0} geq0_inc ();
 refines right action {:layer 1} GEQ0_INC
+
+asserts x >= 0;
 {
-  assert x >= 0;
+
   x := x + 1;
 }
 
 yield procedure {:layer 0} geq0_dec ();
 refines atomic action {:layer 1} GEQ0_DEC
+
+asserts x >= 0;
 {
-  assert x >= 0;
+
   x := x - 1;
 }

@@ -124,18 +124,29 @@ var {:layer 0,1} voteChannel: [Round][VoteResponse]int;
 ////////////////////////////////////////////////////////////////////////////////
 //// Invariants
 
-// MaxRound(r, n, voteInfo) returns the highest round less than r that n voted for.
-// If n has not voted for a round less than r, then 0 is returned.
-function MaxRound(r: Round, n: Node, voteInfo: [Round]NodeSet): int;
-axiom (forall r: Round, n: Node, voteInfo: [Round]NodeSet :: {MaxRound(r, n, voteInfo)}
-  Round(r) ==> MaxRoundPredicate(r, n, voteInfo, MaxRound(r, n, voteInfo))
-);
 
+function MaxRound(r: Round, n: Node, voteInfo: [Round]NodeSet): int;
 function {:inline} MaxRoundPredicate(r: Round, n: Node, voteInfo: [Round]NodeSet, maxRound: int): bool
 {
   0 <= maxRound && maxRound < r &&
   (forall r': Round :: maxRound < r' && r' < r ==> !voteInfo[r'][n]) &&
   (maxRound == 0 || voteInfo[maxRound][n])
+}
+
+// MaxRound(r, n, voteInfo) returns the highest round less than r that n voted for.
+// If n has not voted for a round less than r, then 0 is returned.
+pure procedure MaxRound(r: Round, n: Node, voteInfo: [Round]NodeSet) returns (maxRound: int)
+requires Round(r);
+ensures MaxRoundPredicate(r, n, voteInfo, maxRound);
+free ensures MaxRound(r, n, voteInfo) == maxRound;
+{
+  maxRound := r - 1;
+  while (0 < maxRound && !voteInfo[maxRound][n])
+  invariant 0 <= maxRound && maxRound < r;
+  invariant (forall r': Round :: maxRound < r' && r' < r ==> !voteInfo[r'][n]);
+  {
+    maxRound := maxRound - 1;
+  }
 }
 
 function {:inline} Inv(status: [Round]RoundStatus, joinInfo: [Round]NodeSet, voteInfo: [Round]NodeSet, acceptorState: [Node]AcceptorState,

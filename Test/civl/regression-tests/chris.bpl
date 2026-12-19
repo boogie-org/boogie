@@ -7,7 +7,9 @@ yield procedure {:layer 2} Havoc()
 }
 
 atomic action {:layer 2,3} AtomicRecover()
-{ assert x == 5; }
+
+asserts x == 5;
+{  }
 
 yield procedure {:layer 1} Recover()
 refines AtomicRecover;

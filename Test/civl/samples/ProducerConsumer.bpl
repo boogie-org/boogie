@@ -88,12 +88,14 @@ requires call YieldConsumer(x, receive_handle);
 
 yield procedure {:layer 0} send (m: int, {:linear} send_handle: One ChannelHandle);
 refines atomic action {:layer 1} _
+
+asserts send_handle->val is Send;
 {
   var channel: Channel;
   var C: [int]int;
   var head, tail: int;
 
-  assert send_handle->val is Send;
+
   channel := channels[send_handle->val->cid];
   C := channel->C;
   head := channel->head;
@@ -105,12 +107,14 @@ refines atomic action {:layer 1} _
 
 yield procedure {:layer 0} receive ({:linear} receive_handle: One ChannelHandle) returns (m: int);
 refines atomic action {:layer 1} _
+
+asserts receive_handle->val is Receive;
 {
   var channel: Channel;
   var C: [int]int;
   var head, tail: int;
 
-  assert receive_handle->val is Receive;
+
   channel := channels[receive_handle->val->cid];
   C := channel->C;
   head := channel->head;

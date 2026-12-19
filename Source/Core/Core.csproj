@@ -15,6 +15,7 @@
     <EmbeddedResource Include="base.bpl" />
     <EmbeddedResource Include="node.bpl" />
     <EmbeddedResource Include="set_size.bpl" />
+    <EmbeddedResource Include="tensor.bpl" />
   </ItemGroup>
 
 </Project>

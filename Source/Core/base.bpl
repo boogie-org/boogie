@@ -318,6 +318,23 @@ pure procedure Assume(b: bool);
 ensures b;
 
 pure action Assert(b: bool)
+asserts b;
 {
-  assert b;
 }
+
+function {:inline} Ones<T>(set: [T]bool): [One T]bool {
+    (lambda x: One T:: set[x->val])
+}
+
+pure procedure Map_Split_Wrapper<K,V>({:linear_in} m: Map (One K) V, m_w: [K]bool, k: [K]bool)
+    returns ({:linear} m': Map (One K) V, {:linear} l: Map (One K) V);
+requires Set_IsSubset(Ones(m_w), m->dom);
+requires Set_IsSubset(k, m_w);
+ensures Set_IsSubset(Ones(Set_Difference(m_w, k)), m'->dom);
+ensures l->dom == Ones(k);
+
+pure procedure Map_Join_Wrapper<K,V>({:linear_in} m: Map (One K) V, m_w: [K]bool, {:linear_in} l: Map (One K) V, l_w: [K]bool)
+    returns ({:linear} m': Map (One K) V);
+requires Set_IsSubset(Ones(m_w), m->dom);
+requires Set_IsSubset(Ones(l_w), l->dom);
+ensures Set_IsSubset(Ones(Set_Union(m_w, l_w)), m'->dom);

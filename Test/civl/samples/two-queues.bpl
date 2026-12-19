@@ -97,6 +97,9 @@ refines both action {:layer 1} _
 
 yield procedure {:layer 0} Enqueue(loc_q: Loc, i: int);
 refines action {:layer 1} _
+asserts Map_Contains(queues, One(loc_q));
+asserts (var queue := Map_At(queues, One(loc_q)); 
+            Map_Contains(queue->nodes, One(queue->tail)));
 {
     var one_loc_q: One Loc;
     var queue: Queue int;
@@ -123,6 +126,12 @@ refines action {:layer 1} _
 
 yield procedure {:layer 0} Dequeue(loc_q: Loc) returns (i: int);
 refines action {:layer 1} _
+
+asserts Map_Contains(queues, One(loc_q));
+asserts (var queue := Map_At(queues, One(loc_q));
+  queue->head != queue->tail ==>
+    Map_Contains(queue->nodes, One(queue->head)) &&
+    Map_At(queue->nodes, One(queue->head))->next is Some);
 {
     var one_loc_q: One Loc;
     var queue: Queue int;
@@ -141,7 +150,7 @@ refines action {:layer 1} _
     call node := Map_Get(nodes, one_loc_n);
     Node(next, i) := node;
 
-    assert next is Some;
+
     queue := Queue(next->t, tail, nodes);
     call Map_Put(queues, one_loc_q, queue);
 }

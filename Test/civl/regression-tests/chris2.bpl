@@ -20,7 +20,8 @@ refines atomic_p_gt1;
 }
 
 both action {:layer 21,40} atomic_p_gt2()
-{ assert x == 0; }
+asserts x == 0;
+{  }
 
 yield procedure {:layer 20} p_gt2();
 refines atomic_p_gt2;
