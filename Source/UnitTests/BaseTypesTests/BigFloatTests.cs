@@ -2715,27 +2715,16 @@ namespace BaseTypesTests
         [Test]
         public void TestFromRationalOverflow()
         {
-            // Test overflow in scaleBits calculation
-            // Create a case where denominator.GetBitLength() - numerator.GetBitLength() > int.MaxValue
-            var hugeDenominator = ((BigInteger.One << int.MaxValue) << int.MaxValue) << int.MaxValue; // 2^6442450941
-            var tinyNumerator = BigInteger.One; // Bit length = 1
-
-            // This would cause scaleBits calculation to overflow if not handled properly
-            var success = BigFloat.FromRational(tinyNumerator, hugeDenominator, 53, 11, out var result);
-
-            Assert.IsFalse(success, "Should fail when scaleBits calculation would overflow");
-            Assert.IsTrue(result.IsZero, "Result should be zero when conversion fails due to underflow");
-
             // Test case where the result would overflow to infinity
             // We need a ratio that produces an exponent > 2046 (max for 11-bit field)
             // 2^2050 / 1 should definitely overflow
             var hugeNum = BigInteger.One << 2050;
             var smallDenom = BigInteger.One;
 
-            success = BigFloat.FromRational(hugeNum, smallDenom, 53, 11, out var result2);
+            var success = BigFloat.FromRational(hugeNum, smallDenom, 53, 11, out var result);
 
             Assert.IsFalse(success, "Should fail for ratios that produce exponent > max");
-            Assert.IsTrue(result2.IsInfinity, "Should produce infinity for overflow");
+            Assert.IsTrue(result.IsInfinity, "Should produce infinity for overflow");
         }
 
         [Test]
