@@ -17,6 +17,8 @@ namespace Microsoft.Boogie.SMTLib
     // Used to synchronise between requests into this class.
     private readonly SemaphoreSlim asyncLock = new(1);
     private TextWriter toProver;
+    // Held while writing to toProver or closing it.
+    private readonly object inputLock = new();
     private readonly int smtProcessId;
     private static int smtProcessIdSeq = 0;
     private ConsoleCancelEventHandler cancelEvent;
@@ -91,15 +93,36 @@ namespace Microsoft.Boogie.SMTLib
 
     private void IndicateEndOfInput()
     {
-      solver.StandardInput.Close();
-      toProver = null;
+      lock (inputLock)
+      {
+        var input = toProver;
+        toProver = null;
+        input?.Close();
+      }
     }
 
     private async Task TerminateProver(int timeout = 1000)
     {
       var solverToTerminate = solver;
-      // Let the prover know that we're done sending input.
-      IndicateEndOfInput();
+      // Closing the input during a write, or waiting for the write, can block, so kill the solver to end the write.
+      if (!Monitor.TryEnter(inputLock))
+      {
+        solverToTerminate.Kill();
+        // Kill doesn't reach processes the solver started, such as z3 run by a script that doesn't exec it, and they
+        // may keep reading the input.
+        _ = Task.Run(IndicateEndOfInput);
+        return;
+      }
+
+      try
+      {
+        IndicateEndOfInput();
+      }
+      finally
+      {
+        Monitor.Exit(inputLock);
+      }
+
       try
       {
         await solverToTerminate.WaitForExitAsync(new CancellationTokenSource(timeout).Token);
@@ -125,8 +148,16 @@ namespace Microsoft.Boogie.SMTLib
         Console.WriteLine("[SMT-INP-{0}] {1}", smtProcessId, log);
       }
 
-      toProver.WriteLine(cmd);
-      toProver.Flush();
+      lock (inputLock)
+      {
+        if (toProver == null)
+        {
+          throw new IOException("The solver's input is closed.");
+        }
+
+        toProver.WriteLine(cmd);
+        toProver.Flush();
+      }
     }
 
     public override async Task<SExpr> SendRequest(string request, CancellationToken cancellationToken = default) {
@@ -205,10 +236,6 @@ namespace Microsoft.Boogie.SMTLib
 
     private async Task<SExpr> GetProverResponse()
     {
-      if (toProver != null) {
-        await toProver.FlushAsync();
-      }
-
       while (true) {
         var exprs = await sexpParser.ParseSExprs(true).ToListAsync();
         Contract.Assert(exprs.Count <= 1);
