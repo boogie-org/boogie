@@ -77,7 +77,7 @@ namespace Microsoft.Boogie
       {
         options.OutputWriter.WriteLine("Desugaring of lambda expressions produced {0} functions and {1} axioms:", functions.Count,
           axioms.Count);
-        TokenTextWriter wr = new TokenTextWriter("<console>", options.OutputWriter, /*pretty=*/ false, options);
+        TokenTextWriter wr = new TokenTextWriter("<console>", options.OutputWriter, /*setTokens=*/ false, /*pretty=*/ false, options);
         foreach (Function f in functions)
         {
           f.Emit(wr, 0);
@@ -289,7 +289,7 @@ namespace Microsoft.Boogie
         dummies.AddRange(lambda.Dummies);
 
         var sw = new System.IO.StringWriter();
-        var wr = new TokenTextWriter(sw, true, options);
+        var wr = new TokenTextWriter("<no file>", sw, /*setTokens=*/ false, /*pretty=*/ true, options);
         lambda.Emit(wr);
         string lam_str = sw.ToString();
 

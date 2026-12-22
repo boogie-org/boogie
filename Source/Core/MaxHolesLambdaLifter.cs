@@ -368,7 +368,7 @@ namespace Core
       var freeVarActuals = freeVars.OfType<Type>().ToList();
 
       var sw = new StringWriter();
-      var wr = new TokenTextWriter(sw, true, options);
+      var wr = new TokenTextWriter("<no file>", sw, /*setTokens=*/ false, /*pretty=*/ true, options);
       _lambda.Emit(wr);
       string lam_str = sw.ToString();
 
