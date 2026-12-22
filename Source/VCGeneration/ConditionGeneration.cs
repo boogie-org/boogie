@@ -657,7 +657,11 @@ namespace VC
         Contract.Assert(
           c != null); // walk forward over the commands because the map gets modified in a forward direction
         ChecksumHelper.ComputeChecksums(Options, c, currentImplementation, variableCollector.UsedVariables, currentChecksum);
-        variableCollector.Visit(c);
+        if (Options.VerifySnapshots >= 2)
+        {
+          // The used variables are only read by the checksum computation, which is skipped otherwise.
+          variableCollector.Visit(c);
+        }
         currentChecksum = c.Checksum;
         TurnIntoPassiveCmd(traceWriter, c, b, incarnationMap, oldFrameSubst, passiveCmds, mvInfo, debugInfos);
       }
@@ -780,7 +784,10 @@ namespace VC
             currentChecksum = ChecksumHelper.CombineChecksums(p.Checksum, currentChecksum, true);
           }
 
-          mvc.AddUsedVariables(variableCollectors[p].UsedVariables);
+          if (Options.VerifySnapshots >= 2)
+          {
+            mvc.AddUsedVariables(variableCollectors[p].UsedVariables);
+          }
           if (p.SuccCount == 0)
           {
             block2Incarnation.Remove(p);
