@@ -1,5 +1,7 @@
 // RUN: %parallel-boogie -contractInfer -printAssignment "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
+// RUN: rm -rf "%t.dir" && mkdir "%t.dir" && cd "%t.dir" && %parallel-boogie -contractInfer -printAssignment -explainHoudini "%s" > "%t"
+// RUN: %diff "%s.expect" "%t"
 
 // Houdini is very interactive and doesn't work with batch mode
 // UNSUPPORTED: batch_mode
