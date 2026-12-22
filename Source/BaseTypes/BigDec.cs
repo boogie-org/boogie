@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics.Contracts;
 using System.Diagnostics;
+using System.Globalization;
 using BIM = System.Numerics.BigInteger;
 
 namespace Microsoft.BaseTypes
@@ -65,7 +66,7 @@ namespace Microsoft.BaseTypes
           throw new FormatException();
         }
 
-        exponent = Int32.Parse(v.Substring(i + 1, len - i - 1));
+        exponent = Int32.Parse(v.Substring(i + 1, len - i - 1), CultureInfo.InvariantCulture);
         len = i;
       }
 
@@ -84,7 +85,7 @@ namespace Microsoft.BaseTypes
       }
 
       string integralText = v.Substring(0, len);
-      integral = BIM.Parse(integralText);
+      integral = BIM.Parse(integralText, CultureInfo.InvariantCulture);
 
       if (!fraction.IsZero)
       {
@@ -158,7 +159,7 @@ namespace Microsoft.BaseTypes
     public override string ToString()
     {
       Contract.Ensures(Contract.Result<string>() != null);
-      return String.Format("{0}e{1}", this.mantissa.ToString(), this.exponent.ToString());
+      return String.Format(CultureInfo.InvariantCulture, "{0}e{1}", this.mantissa, this.exponent);
     }
 
 
