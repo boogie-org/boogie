@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics.Contracts;
+using System.Globalization;
 using System.Numerics;
 
 namespace Microsoft.BaseTypes
@@ -1098,7 +1099,7 @@ namespace Microsoft.BaseTypes
       // Convert to hex and format as H.HHH
       var hexStr = significandBits.ToString("X");
       if (hexStr.Length == 1) {
-        return $"{sign}0x{hexStr}.0e{hexExp}{format}";
+        return string.Create(CultureInfo.InvariantCulture, $"{sign}0x{hexStr}.0e{hexExp}{format}");
       }
 
       // Format with decimal point after first digit
@@ -1108,7 +1109,7 @@ namespace Microsoft.BaseTypes
       }
       hexExp += hexStr.Length - 1;
 
-      return $"{sign}0x{hexStr[0]}.{fracPart}e{hexExp}{format}";
+      return string.Create(CultureInfo.InvariantCulture, $"{sign}0x{hexStr[0]}.{fracPart}e{hexExp}{format}");
     }
 
     #endregion
@@ -1143,7 +1144,7 @@ namespace Microsoft.BaseTypes
       if (dotPos < 0 ||
           !TryParseHex(hexPart[..dotPos], out var intPart) ||
           !TryParseHex(hexPart[(dotPos + 1)..], out var fracPart) ||
-          !BigInteger.TryParse(exponentPart, out var decExp)) {
+          !BigInteger.TryParse(exponentPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out var decExp)) {
         return false;
       }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 using System.Diagnostics.Contracts;
 using BIM = System.Numerics.BigInteger;
@@ -52,7 +53,7 @@ namespace Microsoft.BaseTypes
     {
       try
       {
-        return new BigNum(BIM.Parse(v));
+        return new BigNum(BIM.Parse(v, CultureInfo.InvariantCulture));
       }
       catch (System.ArgumentException)
       {
@@ -148,7 +149,7 @@ namespace Microsoft.BaseTypes
     public override string ToString()
     {
       Contract.Ensures(Contract.Result<string>() != null);
-      return Cce.NonNull(val.ToString());
+      return Cce.NonNull(val.ToString(CultureInfo.InvariantCulture));
     }
 
     //////////////////////////////////////////////////////////////////////////////
