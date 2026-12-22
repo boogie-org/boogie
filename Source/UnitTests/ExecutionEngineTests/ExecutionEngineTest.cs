@@ -461,9 +461,11 @@ procedure Foo(x: int) {
     Assert.AreEqual(0, harness.OverlappingSends);
   }
 
-  [Test]
-  public async Task CancelledCommandLineCheckDoesNotShareItsSolverWithTheNextRun() {
-    var harness = new BlockedSendHarness("(assert (not");
+  [TestCase(false)]
+  [TestCase(true)]
+  public async Task CancelledCommandLineCheckDoesNotShareItsSolverWithTheNextRun(bool batchMode) {
+    // Pings are answered at once and batch mode sends none, so the check never waits before sending its VC.
+    var harness = new BlockedSendHarness("(assert (not", answersPingsAtOnce: true, batchMode: batchMode);
     var cancellationSource = new CancellationTokenSource();
     try {
       var firstRun = harness.Verify(cancellationSource.Token);
@@ -682,14 +684,17 @@ procedure easy() ensures 1 + 1 == 0; {
     public ExecutionEngine Engine { get; }
     public SemaphoreSlim Blocked { get; } = new(0);
 
-    public BlockedSendHarness(string blockedPrefix) {
+    public BlockedSendHarness(string blockedPrefix, bool answersPingsAtOnce = false, bool batchMode = false) {
       var options = CommandLineOptions.FromArguments(TextWriter.Null);
       options.VcsCores = 1;
       // With a time limit, a run stops waiting for its check as soon as it is cancelled.
       options.TimeLimit = 10;
+      if (batchMode) {
+        options.ProverOptions.Add("BATCH_MODE=true");
+      }
       options.CreateSolver = (_, _) => {
         lock (solvers) {
-          var solver = new SendCountingSolver(request => {
+          var solver = new SendCountingSolver(answersPingsAtOnce, request => {
             if (request.StartsWith(blockedPrefix) && Interlocked.Increment(ref matchingSends) == 1) {
               Blocked.Release();
               unblock.Wait();
@@ -730,11 +735,13 @@ procedure easy() ensures 1 + 1 == 0; {
   }
 
   private class SendCountingSolver : UnsatSolver {
+    private readonly bool answersPingsAtOnce;
     private readonly Action<string> beforeSend;
     private int activeSends;
     private int overlappingSends;
 
-    public SendCountingSolver(Action<string> beforeSend) {
+    public SendCountingSolver(bool answersPingsAtOnce, Action<string> beforeSend) {
+      this.answersPingsAtOnce = answersPingsAtOnce;
       this.beforeSend = beforeSend;
     }
 
@@ -754,7 +761,9 @@ procedure easy() ensures 1 + 1 == 0; {
 
     // Answer asynchronously, as a solver process does, so a check that waits for an answer returns to its caller.
     public override async Task PingPong() {
-      await Task.Yield();
+      if (!answersPingsAtOnce) {
+        await Task.Yield();
+      }
     }
   }
 
