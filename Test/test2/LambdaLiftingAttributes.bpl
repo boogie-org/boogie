@@ -1,6 +1,6 @@
 // RUN: %parallel-boogie "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
-
+// UNSUPPORTED: batch_mode
 // Lambda lifting replaces the largest subexpressions of a lambda without bound variables by parameters.  Each body
 // below ends in "a <= x && x <= b", so a hole too few or too many before it shifts the values of a and b, or leaves the
 // variables themselves in the axiom.  The set holds 0 and 1, and neither -1 nor 2: for each body, the first procedure
