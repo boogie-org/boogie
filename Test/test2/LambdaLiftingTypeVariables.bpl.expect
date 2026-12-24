@@ -1,0 +1,194 @@
+LambdaLiftingTypeVariables.bpl(35,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(33,5): anon0
+    LambdaLiftingTypeVariables.bpl(35,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(37,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(33,5): anon0
+    LambdaLiftingTypeVariables.bpl(37,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(39,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(33,5): anon0
+    LambdaLiftingTypeVariables.bpl(39,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(41,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(33,5): anon0
+    LambdaLiftingTypeVariables.bpl(41,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(62,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(60,5): anon0
+    LambdaLiftingTypeVariables.bpl(62,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(64,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(60,5): anon0
+    LambdaLiftingTypeVariables.bpl(64,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(66,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(60,5): anon0
+    LambdaLiftingTypeVariables.bpl(66,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(68,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(60,5): anon0
+    LambdaLiftingTypeVariables.bpl(68,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(89,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(87,5): anon0
+    LambdaLiftingTypeVariables.bpl(89,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(91,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(87,5): anon0
+    LambdaLiftingTypeVariables.bpl(91,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(93,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(87,5): anon0
+    LambdaLiftingTypeVariables.bpl(93,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(95,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(87,5): anon0
+    LambdaLiftingTypeVariables.bpl(95,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(114,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(112,5): anon0
+    LambdaLiftingTypeVariables.bpl(114,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(116,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(112,5): anon0
+    LambdaLiftingTypeVariables.bpl(116,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(118,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(112,5): anon0
+    LambdaLiftingTypeVariables.bpl(118,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(120,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(112,5): anon0
+    LambdaLiftingTypeVariables.bpl(120,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(141,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(139,5): anon0
+    LambdaLiftingTypeVariables.bpl(141,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(143,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(139,5): anon0
+    LambdaLiftingTypeVariables.bpl(143,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(145,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(139,5): anon0
+    LambdaLiftingTypeVariables.bpl(145,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(147,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(139,5): anon0
+    LambdaLiftingTypeVariables.bpl(147,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(168,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(166,5): anon0
+    LambdaLiftingTypeVariables.bpl(168,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(170,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(166,5): anon0
+    LambdaLiftingTypeVariables.bpl(170,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(172,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(166,5): anon0
+    LambdaLiftingTypeVariables.bpl(172,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(174,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(166,5): anon0
+    LambdaLiftingTypeVariables.bpl(174,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(195,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(193,5): anon0
+    LambdaLiftingTypeVariables.bpl(195,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(197,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(193,5): anon0
+    LambdaLiftingTypeVariables.bpl(197,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(199,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(193,5): anon0
+    LambdaLiftingTypeVariables.bpl(199,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(201,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(193,5): anon0
+    LambdaLiftingTypeVariables.bpl(201,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(220,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(218,5): anon0
+    LambdaLiftingTypeVariables.bpl(220,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(222,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(218,5): anon0
+    LambdaLiftingTypeVariables.bpl(222,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(224,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(218,5): anon0
+    LambdaLiftingTypeVariables.bpl(224,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(226,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(218,5): anon0
+    LambdaLiftingTypeVariables.bpl(226,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(245,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(243,5): anon0
+    LambdaLiftingTypeVariables.bpl(245,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(247,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(243,5): anon0
+    LambdaLiftingTypeVariables.bpl(247,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(249,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(243,5): anon0
+    LambdaLiftingTypeVariables.bpl(249,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(251,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(243,5): anon0
+    LambdaLiftingTypeVariables.bpl(251,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(276,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(274,5): anon0
+    LambdaLiftingTypeVariables.bpl(276,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(278,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(274,5): anon0
+    LambdaLiftingTypeVariables.bpl(278,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(280,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(274,5): anon0
+    LambdaLiftingTypeVariables.bpl(280,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(282,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(274,5): anon0
+    LambdaLiftingTypeVariables.bpl(282,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(307,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(305,5): anon0
+    LambdaLiftingTypeVariables.bpl(307,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(309,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(305,5): anon0
+    LambdaLiftingTypeVariables.bpl(309,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(311,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(305,5): anon0
+    LambdaLiftingTypeVariables.bpl(311,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(313,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(305,5): anon0
+    LambdaLiftingTypeVariables.bpl(313,5): anon7_Else
+LambdaLiftingTypeVariables.bpl(332,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(330,5): anon0
+    LambdaLiftingTypeVariables.bpl(332,5): anon5_Then
+LambdaLiftingTypeVariables.bpl(334,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(330,5): anon0
+    LambdaLiftingTypeVariables.bpl(334,5): anon6_Then
+LambdaLiftingTypeVariables.bpl(336,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(330,5): anon0
+    LambdaLiftingTypeVariables.bpl(336,5): anon7_Then
+LambdaLiftingTypeVariables.bpl(338,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingTypeVariables.bpl(330,5): anon0
+    LambdaLiftingTypeVariables.bpl(338,5): anon7_Else
+
+Boogie program verifier finished with 12 verified, 48 errors
