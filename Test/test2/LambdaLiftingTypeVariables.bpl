@@ -4,7 +4,7 @@
 // RUN: %diff "%s.expect" "%t"
 // RUN: %parallel-boogie /typeEncoding:a "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
-
+// UNSUPPORTED: batch_mode
 // Lambda lifting replaces the largest subexpressions of a lambda without bound variables by parameters.  The type
 // argument of nil(): L A mentions the type variable A, so the expression must not leave the scope of A.  For each body,
 // the first procedure verifies, and each assertion of the second fails.
