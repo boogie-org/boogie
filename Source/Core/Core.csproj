@@ -18,4 +18,8 @@
     <EmbeddedResource Include="tensor.bpl" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="CoreTests" />
+  </ItemGroup>
+
 </Project>

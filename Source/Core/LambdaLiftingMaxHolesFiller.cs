@@ -1,64 +1,89 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Boogie;
 
 namespace Core
 {
   /// <summary>
   /// Traverses an expression, replacing all holes with bound variables taken from the <see cref="_replDummies"/>
-  /// queue.
+  /// queue. The holes must come up in the order of their replacement expressions in that queue; a mismatch would give
+  /// a hole the value of another one, so it is an error.
   /// </summary>
   class LambdaLiftingMaxHolesFiller : StandardVisitor
   {
-    private readonly List<Absy> _holes;
+    private readonly IReadOnlyDictionary<Absy, LambdaLiftingTemplate> _templates;
     private readonly QKeyValue _lambdaAttrs;
-    private readonly Queue<Variable> _replDummies;
+    private readonly Queue<(Expr Replacement, Variable Dummy)> _replDummies;
 
-    private LambdaLiftingMaxHolesFiller(List<Absy> holes, IEnumerable<Variable> replDummies, QKeyValue lambdaAttrs)
+    private LambdaLiftingMaxHolesFiller(IReadOnlyDictionary<Absy, LambdaLiftingTemplate> templates,
+      IEnumerable<(Expr, Variable)> replDummies, QKeyValue lambdaAttrs)
     {
-      _holes = holes;
+      _templates = templates;
       _lambdaAttrs = lambdaAttrs;
-      _replDummies = new Queue<Variable>(replDummies);
+      _replDummies = new Queue<(Expr, Variable)>(replDummies);
     }
 
-    public static Expr Fill(List<Absy> holes,
+    public static Expr Fill(IReadOnlyDictionary<Absy, LambdaLiftingTemplate> templates,
+      List<Expr> replacements,
       List<Variable> replDummies,
       Expr expr, QKeyValue lambdaAttrs)
     {
-      return new LambdaLiftingMaxHolesFiller(holes, replDummies, lambdaAttrs).VisitExpr(expr);
-    }
-
-    private bool ShouldBeReplaced(Absy node)
-    {
-      return _holes.Contains(node);
-    }
-
-    private bool GetReplacementVariable(Absy node, out Variable variable)
-    {
-      if (_replDummies.Count > 0 && ShouldBeReplaced(node))
+      var filler = new LambdaLiftingMaxHolesFiller(templates, replacements.Zip(replDummies), lambdaAttrs);
+      var result = filler.VisitExpr(expr);
+      if (filler._replDummies.Count > 0)
       {
-        variable = _replDummies.Dequeue();
-        return true;
+        throw new InvalidOperationException(
+          $"lambda lifting: no hole found for the replacement {filler._replDummies.Peek().Replacement}");
       }
 
+      return result;
+    }
+
+    private bool GetReplacementVariable(Expr node, out Variable variable)
+    {
       variable = null;
-      return false;
+      if (!_templates.TryGetValue(node, out var template) || template is not TemplateNoBoundVariables hole)
+      {
+        return false;
+      }
+
+      if (!_replDummies.TryDequeue(out var next) || !ReferenceEquals(next.Replacement, hole.GetReplacement()))
+      {
+        throw new InvalidOperationException($"lambda lifting: the hole {node} is not the next one to be replaced");
+      }
+
+      variable = next.Dummy;
+      return true;
     }
 
     public override Expr VisitLambdaExpr(LambdaExpr node)
     {
-      var attributes = _lambdaAttrs == null ? null : VisitQKeyValue(_lambdaAttrs);
+      var attributes = _lambdaAttrs == null ? null : FillAttributes(_lambdaAttrs, true);
       var body = VisitExpr(node.Body);
       return new LambdaExpr(node.tok, node.TypeParameters, node.Dummies, attributes, body);
     }
 
-    public override Variable VisitVariable(Variable node)
+    /// <summary>
+    /// Fills the attributes of a quantifier or let expression, where a literal argument is not a hole.
+    /// </summary>
+    public override QKeyValue VisitQKeyValue(QKeyValue node)
     {
-      if (GetReplacementVariable(new IdentifierExpr(node.tok, node), out var variable))
+      return FillAttributes(node, false);
+    }
+
+    private QKeyValue FillAttributes(QKeyValue node, bool literalsAreHoles)
+    {
+      var arguments = node.Params
+        .Select(p => p is Expr e && (literalsAreHoles || e is not LiteralExpr) ? Visit(e) : p).ToList();
+      node.ClearParams();
+      node.AddParams(arguments);
+      if (node.Next != null)
       {
-        return variable;
+        node.Next = FillAttributes(node.Next, literalsAreHoles);
       }
 
-      return base.VisitVariable(node);
+      return node;
     }
 
     public override Expr VisitExistsExpr(ExistsExpr node)

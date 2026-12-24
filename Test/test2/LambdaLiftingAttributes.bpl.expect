@@ -1,0 +1,206 @@
+LambdaLiftingAttributes.bpl(33,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(30,8): anon0
+    LambdaLiftingAttributes.bpl(33,5): anon4_Then
+LambdaLiftingAttributes.bpl(35,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(30,8): anon0
+    LambdaLiftingAttributes.bpl(35,5): anon5_Then
+LambdaLiftingAttributes.bpl(37,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(30,8): anon0
+    LambdaLiftingAttributes.bpl(37,5): anon5_Else
+LambdaLiftingAttributes.bpl(59,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(56,8): anon0
+    LambdaLiftingAttributes.bpl(59,5): anon4_Then
+LambdaLiftingAttributes.bpl(61,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(56,8): anon0
+    LambdaLiftingAttributes.bpl(61,5): anon5_Then
+LambdaLiftingAttributes.bpl(63,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(56,8): anon0
+    LambdaLiftingAttributes.bpl(63,5): anon5_Else
+LambdaLiftingAttributes.bpl(85,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(82,8): anon0
+    LambdaLiftingAttributes.bpl(85,5): anon4_Then
+LambdaLiftingAttributes.bpl(87,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(82,8): anon0
+    LambdaLiftingAttributes.bpl(87,5): anon5_Then
+LambdaLiftingAttributes.bpl(89,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(82,8): anon0
+    LambdaLiftingAttributes.bpl(89,5): anon5_Else
+LambdaLiftingAttributes.bpl(112,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(109,8): anon0
+    LambdaLiftingAttributes.bpl(112,5): anon4_Then
+LambdaLiftingAttributes.bpl(114,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(109,8): anon0
+    LambdaLiftingAttributes.bpl(114,5): anon5_Then
+LambdaLiftingAttributes.bpl(116,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(109,8): anon0
+    LambdaLiftingAttributes.bpl(116,5): anon5_Else
+LambdaLiftingAttributes.bpl(139,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(136,8): anon0
+    LambdaLiftingAttributes.bpl(139,5): anon4_Then
+LambdaLiftingAttributes.bpl(141,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(136,8): anon0
+    LambdaLiftingAttributes.bpl(141,5): anon5_Then
+LambdaLiftingAttributes.bpl(143,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(136,8): anon0
+    LambdaLiftingAttributes.bpl(143,5): anon5_Else
+LambdaLiftingAttributes.bpl(166,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(163,8): anon0
+    LambdaLiftingAttributes.bpl(166,5): anon4_Then
+LambdaLiftingAttributes.bpl(168,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(163,8): anon0
+    LambdaLiftingAttributes.bpl(168,5): anon5_Then
+LambdaLiftingAttributes.bpl(170,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(163,8): anon0
+    LambdaLiftingAttributes.bpl(170,5): anon5_Else
+LambdaLiftingAttributes.bpl(193,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(190,8): anon0
+    LambdaLiftingAttributes.bpl(193,5): anon4_Then
+LambdaLiftingAttributes.bpl(195,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(190,8): anon0
+    LambdaLiftingAttributes.bpl(195,5): anon5_Then
+LambdaLiftingAttributes.bpl(197,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(190,8): anon0
+    LambdaLiftingAttributes.bpl(197,5): anon5_Else
+LambdaLiftingAttributes.bpl(219,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(216,8): anon0
+    LambdaLiftingAttributes.bpl(219,5): anon4_Then
+LambdaLiftingAttributes.bpl(221,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(216,8): anon0
+    LambdaLiftingAttributes.bpl(221,5): anon5_Then
+LambdaLiftingAttributes.bpl(223,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(216,8): anon0
+    LambdaLiftingAttributes.bpl(223,5): anon5_Else
+LambdaLiftingAttributes.bpl(245,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(242,8): anon0
+    LambdaLiftingAttributes.bpl(245,5): anon4_Then
+LambdaLiftingAttributes.bpl(247,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(242,8): anon0
+    LambdaLiftingAttributes.bpl(247,5): anon5_Then
+LambdaLiftingAttributes.bpl(249,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(242,8): anon0
+    LambdaLiftingAttributes.bpl(249,5): anon5_Else
+LambdaLiftingAttributes.bpl(272,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(269,8): anon0
+    LambdaLiftingAttributes.bpl(272,5): anon4_Then
+LambdaLiftingAttributes.bpl(274,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(269,8): anon0
+    LambdaLiftingAttributes.bpl(274,5): anon5_Then
+LambdaLiftingAttributes.bpl(276,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(269,8): anon0
+    LambdaLiftingAttributes.bpl(276,5): anon5_Else
+LambdaLiftingAttributes.bpl(298,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(295,8): anon0
+    LambdaLiftingAttributes.bpl(298,5): anon4_Then
+LambdaLiftingAttributes.bpl(300,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(295,8): anon0
+    LambdaLiftingAttributes.bpl(300,5): anon5_Then
+LambdaLiftingAttributes.bpl(302,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(295,8): anon0
+    LambdaLiftingAttributes.bpl(302,5): anon5_Else
+LambdaLiftingAttributes.bpl(325,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(322,8): anon0
+    LambdaLiftingAttributes.bpl(325,5): anon4_Then
+LambdaLiftingAttributes.bpl(327,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(322,8): anon0
+    LambdaLiftingAttributes.bpl(327,5): anon5_Then
+LambdaLiftingAttributes.bpl(329,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(322,8): anon0
+    LambdaLiftingAttributes.bpl(329,5): anon5_Else
+LambdaLiftingAttributes.bpl(351,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(348,8): anon0
+    LambdaLiftingAttributes.bpl(351,5): anon4_Then
+LambdaLiftingAttributes.bpl(353,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(348,8): anon0
+    LambdaLiftingAttributes.bpl(353,5): anon5_Then
+LambdaLiftingAttributes.bpl(355,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(348,8): anon0
+    LambdaLiftingAttributes.bpl(355,5): anon5_Else
+LambdaLiftingAttributes.bpl(378,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(375,8): anon0
+    LambdaLiftingAttributes.bpl(378,5): anon4_Then
+LambdaLiftingAttributes.bpl(380,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(375,8): anon0
+    LambdaLiftingAttributes.bpl(380,5): anon5_Then
+LambdaLiftingAttributes.bpl(382,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(375,8): anon0
+    LambdaLiftingAttributes.bpl(382,5): anon5_Else
+LambdaLiftingAttributes.bpl(405,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(402,8): anon0
+    LambdaLiftingAttributes.bpl(405,5): anon4_Then
+LambdaLiftingAttributes.bpl(407,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(402,8): anon0
+    LambdaLiftingAttributes.bpl(407,5): anon5_Then
+LambdaLiftingAttributes.bpl(409,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(402,8): anon0
+    LambdaLiftingAttributes.bpl(409,5): anon5_Else
+LambdaLiftingAttributes.bpl(432,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(429,8): anon0
+    LambdaLiftingAttributes.bpl(432,5): anon4_Then
+LambdaLiftingAttributes.bpl(434,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(429,8): anon0
+    LambdaLiftingAttributes.bpl(434,5): anon5_Then
+LambdaLiftingAttributes.bpl(436,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(429,8): anon0
+    LambdaLiftingAttributes.bpl(436,5): anon5_Else
+LambdaLiftingAttributes.bpl(458,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(455,8): anon0
+    LambdaLiftingAttributes.bpl(458,5): anon4_Then
+LambdaLiftingAttributes.bpl(460,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(455,8): anon0
+    LambdaLiftingAttributes.bpl(460,5): anon5_Then
+LambdaLiftingAttributes.bpl(462,5): Error: this assertion could not be proved
+Execution trace:
+    LambdaLiftingAttributes.bpl(455,8): anon0
+    LambdaLiftingAttributes.bpl(462,5): anon5_Else
+
+Boogie program verifier finished with 17 verified, 51 errors

@@ -27,12 +27,17 @@ namespace Core
   /// <see cref="LambdaLiftingMaxHolesFiller.Fill"/> method.
   ///
   /// This class requires a lambda's `old` expressions to occur only around free variables (this
-  /// transformation is performed in <c>LambdaHelper.LiftLambdaMaxHoles</c>). 
+  /// transformation is performed in <c>LambdaHelper.LiftLambdaMaxHoles</c>).
+  /// That transformation also duplicates the lambda, so that a node with bound variables occurs only once; the second
+  /// phase updates such nodes in place.
   /// </summary>
   class MaxHolesLambdaLifter : StandardVisitor
   {
     private CoreOptions options;
     private readonly List<Variable> _nestedBoundVariables = new List<Variable>();
+
+    // the type parameters of the lambda and of the binders in it
+    private readonly HashSet<TypeVariable> _boundTypeVariables;
 
     private readonly LambdaExpr _lambda;
     private readonly LiftedLambdas _liftedLambdas;
@@ -41,7 +46,10 @@ namespace Core
     private readonly List<Axiom> _lambdaAxioms;
     private int _freshVarCount;
 
-    private readonly Dictionary<Absy, LambdaLiftingTemplate> _templates = new Dictionary<Absy, LambdaLiftingTemplate>();
+    // Keyed by node identity: structural equality ignores a quantifier's triggers and attributes, and the type
+    // arguments of a call, so nodes that it equates can need different replacements.
+    private readonly Dictionary<Absy, LambdaLiftingTemplate> _templates =
+      new Dictionary<Absy, LambdaLiftingTemplate>(ReferenceEqualityComparer.Instance);
 
     public MaxHolesLambdaLifter(
       LambdaExpr lambda,
@@ -52,6 +60,7 @@ namespace Core
     )
     {
       _lambda = lambda;
+      _boundTypeVariables = new HashSet<TypeVariable>(lambda.TypeParameters);
       _liftedLambdas = liftedLambdas;
       _freshFnName = freshFnName;
       _lambdaFunctions = lambdaFunctions;
@@ -79,6 +88,21 @@ namespace Core
       return _lambda.Dummies.Contains(node) || _nestedBoundVariables.Contains(node);
     }
 
+    private bool MentionsBoundTypeVariable(Type type)
+    {
+      return _boundTypeVariables.Count > 0 && type.FreeVariables.Any(_boundTypeVariables.Contains);
+    }
+
+    /// <summary>
+    /// Whether the type arguments of the node itself mention a bound type variable. They are not determined by the
+    /// types of its arguments: <c>nil(): L A</c> has none. The type of a coercion is that of its argument.
+    /// </summary>
+    private bool HasBoundTypeArgument(NAryExpr node)
+    {
+      return node.TypeParameters != null &&
+             node.TypeParameters.FormalTypeParams.Any(p => MentionsBoundTypeVariable(node.TypeParameters[p]));
+    }
+
     public override Expr VisitNAryExpr(NAryExpr node)
     {
       Contract.Requires(node != null);
@@ -89,7 +113,7 @@ namespace Core
 
       base.VisitNAryExpr(node);
       var nodeArgs = node.Args;
-      if (nodeArgs.Any(arg => _templates[arg].ContainsBoundVariables()))
+      if (nodeArgs.Any(arg => _templates[arg].ContainsBoundVariables()) || HasBoundTypeArgument(node))
       {
         var replacements = new List<Expr>();
         foreach (Expr arg in nodeArgs)
@@ -160,7 +184,9 @@ namespace Core
       base.VisitLetExpr(node);
       var bodyTemplate = _templates[node.Body];
       var varBodies = node.Rhss;
-      if (bodyTemplate.ContainsBoundVariables() || varBodies.Any(body => _templates[body].ContainsBoundVariables()))
+      var attributesTemplate = AttributesTemplate(node.Attributes);
+      if (bodyTemplate.ContainsBoundVariables() || varBodies.Any(body => _templates[body].ContainsBoundVariables()) ||
+          attributesTemplate.ContainsBoundVariables())
       {
         var replacements = new List<Expr>();
         foreach (Expr body in varBodies)
@@ -169,6 +195,7 @@ namespace Core
         }
 
         replacements.AddRange(bodyTemplate.GetReplacements());
+        replacements.AddRange(attributesTemplate.GetReplacements());
         _templates[node] = new TemplateWithBoundVariables(replacements);
       }
       else
@@ -194,12 +221,16 @@ namespace Core
       }
 
       _nestedBoundVariables.AddRange(node.Dummies);
+      var hasBoundDummyType = HasBoundDummyType(node); // not counting its own type parameters
+      _boundTypeVariables.UnionWith(node.TypeParameters);
       base.VisitForallExpr(node);
       var body = node.Body;
       var bodyTemplate = _templates[body];
       var trigger = node.Triggers;
+      var attributesTemplate = AttributesTemplate(node.Attributes);
       var triggerNoBounds = trigger == null || !_templates[trigger].ContainsBoundVariables();
-      if (bodyTemplate is TemplateNoBoundVariables bt && triggerNoBounds)
+      if (bodyTemplate is TemplateNoBoundVariables bt && triggerNoBounds &&
+          !attributesTemplate.ContainsBoundVariables() && !hasBoundDummyType)
       {
         var newBody = bt.GetReplacement();
         var newTrigger = ReplacementTrigger(trigger);
@@ -209,7 +240,9 @@ namespace Core
       }
       else
       {
-        var replacements = bodyTemplate.GetReplacements();
+        // in the order in which the standard visitor visits them; copied, since the body's template can be shared
+        var replacements = new List<Expr>(bodyTemplate.GetReplacements());
+        replacements.AddRange(attributesTemplate.GetReplacements());
         if (trigger != null)
         {
           replacements.AddRange(_templates[trigger].GetReplacements());
@@ -230,12 +263,16 @@ namespace Core
       }
 
       _nestedBoundVariables.AddRange(node.Dummies);
+      var hasBoundDummyType = HasBoundDummyType(node); // not counting its own type parameters
+      _boundTypeVariables.UnionWith(node.TypeParameters);
       base.VisitExistsExpr(node);
       var body = node.Body;
       var bodyTemplate = _templates[body];
       var trigger = node.Triggers;
+      var attributesTemplate = AttributesTemplate(node.Attributes);
       var triggerNoBounds = trigger == null || !_templates[trigger].ContainsBoundVariables();
-      if (bodyTemplate is TemplateNoBoundVariables bt && triggerNoBounds)
+      if (bodyTemplate is TemplateNoBoundVariables bt && triggerNoBounds &&
+          !attributesTemplate.ContainsBoundVariables() && !hasBoundDummyType)
       {
         var newBody = bt.GetReplacement();
         var newTrigger = ReplacementTrigger(trigger);
@@ -245,7 +282,9 @@ namespace Core
       }
       else
       {
-        var replacements = bodyTemplate.GetReplacements();
+        // in the order in which the standard visitor visits them; copied, since the body's template can be shared
+        var replacements = new List<Expr>(bodyTemplate.GetReplacements());
+        replacements.AddRange(attributesTemplate.GetReplacements());
         if (trigger != null)
         {
           replacements.AddRange(_templates[trigger].GetReplacements());
@@ -255,6 +294,45 @@ namespace Core
       }
 
       return node;
+    }
+
+    /// <summary>
+    /// Whether the quantifier has a bound variable whose type mentions a type variable that is bound around it, which
+    /// matters if the body does not mention that variable. A let expression needs no such check, since a type variable
+    /// in the type of its variable is also in the right-hand side.
+    /// </summary>
+    private bool HasBoundDummyType(QuantifierExpr node)
+    {
+      return node.Dummies.Any(dummy => MentionsBoundTypeVariable(dummy.TypedIdent.Type));
+    }
+
+    /// <summary>
+    /// The template of the attributes of a quantifier or a let expression. A literal argument stays as it is written:
+    /// it is not a hole, since for example the weight in <c>{:weight 3}</c> must be a literal. This depends on where
+    /// the literal is, not on the node: the same node can be a hole elsewhere. See
+    /// <see cref="LambdaLiftingMaxHolesFiller.VisitQKeyValue"/>.
+    /// </summary>
+    private LambdaLiftingTemplate AttributesTemplate(QKeyValue attributes)
+    {
+      var replacements = new List<Expr>();
+      var containsBoundVariables = false;
+      for (var kv = attributes; kv != null; kv = kv.Next)
+      {
+        foreach (var e in kv.Params.OfType<Expr>())
+        {
+          if (e is LiteralExpr)
+          {
+            continue;
+          }
+
+          replacements.AddRange(_templates[e].GetReplacements());
+          containsBoundVariables |= _templates[e].ContainsBoundVariables();
+        }
+      }
+
+      return containsBoundVariables
+        ? new TemplateWithBoundVariables(replacements)
+        : new TemplateNoBoundVariablesTriggerOrKv(replacements);
     }
 
     private List<Expr> QKeyValueReplacements(QKeyValue node)
@@ -377,8 +455,7 @@ namespace Core
       Formal res = new Formal(tok, new TypedIdent(tok, TypedIdent.NoName, Cce.NonNull(_lambda.Type)), false);
 
       var liftedLambda = (LambdaExpr) LambdaLiftingMaxHolesFiller.Fill(
-        (from kvp in _templates where !kvp.Value.ContainsBoundVariables() select kvp.Key).ToList(),
-        replDummies, _lambda, lambdaAttrs);
+        _templates, allReplacementExprs, replDummies, _lambda, lambdaAttrs);
 
       if (_liftedLambdas.TryGetValue(liftedLambda, out var fcall))
       {
