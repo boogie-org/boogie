@@ -59,9 +59,31 @@ namespace Core
 
     public override Expr VisitLambdaExpr(LambdaExpr node)
     {
-      var attributes = _lambdaAttrs == null ? null : VisitQKeyValue(_lambdaAttrs);
+      var attributes = _lambdaAttrs == null ? null : FillAttributes(_lambdaAttrs, true);
       var body = VisitExpr(node.Body);
       return new LambdaExpr(node.tok, node.TypeParameters, node.Dummies, attributes, body);
+    }
+
+    /// <summary>
+    /// Fills the attributes of a quantifier or let expression, where a literal argument is not a hole.
+    /// </summary>
+    public override QKeyValue VisitQKeyValue(QKeyValue node)
+    {
+      return FillAttributes(node, false);
+    }
+
+    private QKeyValue FillAttributes(QKeyValue node, bool literalsAreHoles)
+    {
+      var arguments = node.Params
+        .Select(p => p is Expr e && (literalsAreHoles || e is not LiteralExpr) ? Visit(e) : p).ToList();
+      node.ClearParams();
+      node.AddParams(arguments);
+      if (node.Next != null)
+      {
+        node.Next = FillAttributes(node.Next, literalsAreHoles);
+      }
+
+      return node;
     }
 
     public override Expr VisitExistsExpr(ExistsExpr node)

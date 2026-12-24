@@ -27,7 +27,9 @@ namespace Core
   /// <see cref="LambdaLiftingMaxHolesFiller.Fill"/> method.
   ///
   /// This class requires a lambda's `old` expressions to occur only around free variables (this
-  /// transformation is performed in <c>LambdaHelper.LiftLambdaMaxHoles</c>). 
+  /// transformation is performed in <c>LambdaHelper.LiftLambdaMaxHoles</c>).
+  /// That transformation also duplicates the lambda, so that a node with bound variables occurs only once; the second
+  /// phase updates such nodes in place.
   /// </summary>
   class MaxHolesLambdaLifter : StandardVisitor
   {
@@ -271,7 +273,9 @@ namespace Core
 
     /// <summary>
     /// The template of the attributes of a quantifier or a let expression. A literal argument stays as it is written:
-    /// it is not a hole, since for example the weight in <c>{:weight 3}</c> must be a literal.
+    /// it is not a hole, since for example the weight in <c>{:weight 3}</c> must be a literal. This depends on where
+    /// the literal is, not on the node: the same node can be a hole elsewhere. See
+    /// <see cref="LambdaLiftingMaxHolesFiller.VisitQKeyValue"/>.
     /// </summary>
     private LambdaLiftingTemplate AttributesTemplate(QKeyValue attributes)
     {
@@ -283,7 +287,6 @@ namespace Core
         {
           if (e is LiteralExpr)
           {
-            _templates.Remove(e);
             continue;
           }
 
