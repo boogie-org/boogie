@@ -344,7 +344,7 @@ namespace Microsoft.Boogie
       outputExn = null;
       this.handler = handler;
 
-      await thmProver.Reset(gen, queryAxioms);
+      await thmProver.Reset(gen, queryAxioms, cancellationToken);
       SetTimeout(timeout);
       SetRlimit(rlimit);
 
@@ -406,7 +406,8 @@ namespace Microsoft.Boogie
       throw new NotImplementedException();
     }
 
-    public override Task Reset(VCExpressionGenerator gen, VCExpr queryAxioms = null)
+    public override Task Reset(VCExpressionGenerator gen, VCExpr queryAxioms = null,
+      CancellationToken cancellationToken = default)
     {
       throw new NotImplementedException();
     }

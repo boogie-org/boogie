@@ -753,7 +753,7 @@ procedure easy() ensures 1 + 1 == 0; {
     }
 
     // Answer asynchronously, as a solver process does, so a check that waits for an answer returns to its caller.
-    public override async Task PingPong() {
+    public override async Task PingPong(CancellationToken cancellationToken = default) {
       await Task.Yield();
     }
   }

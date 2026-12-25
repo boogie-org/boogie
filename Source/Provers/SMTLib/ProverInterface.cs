@@ -180,7 +180,8 @@ public abstract class ProverInterface
   {
   }
 
-  public abstract Task Reset(VCExpressionGenerator gen, VCExpr queryAxioms = null);
+  public abstract Task Reset(VCExpressionGenerator gen, VCExpr queryAxioms = null,
+    CancellationToken cancellationToken = default);
 
   public abstract void FullReset(VCExpressionGenerator gen);
 

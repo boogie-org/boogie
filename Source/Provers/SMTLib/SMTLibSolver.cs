@@ -19,7 +19,7 @@ public abstract class SMTLibSolver
 
   public abstract void NewProblem(string descriptiveName);
 
-  public abstract Task PingPong();
+  public abstract Task PingPong(CancellationToken cancellationToken = default);
 
   public abstract void AddErrorHandler(Action<string> handler);
 
@@ -28,11 +28,11 @@ public abstract class SMTLibSolver
     return response is { Name: ":name" };
   }
 
-  public async Task<ProverDiedException> GetExceptionIfProverDied()
+  public async Task<ProverDiedException> GetExceptionIfProverDied(CancellationToken cancellationToken = default)
   {
     try
     {
-      await PingPong();
+      await PingPong(cancellationToken);
       return null;
     }
     catch (ProverDiedException e)
