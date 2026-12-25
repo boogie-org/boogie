@@ -7,12 +7,26 @@ using System.Diagnostics.Contracts;
 using Microsoft.Boogie.VCExprAST;
 using Microsoft.Boogie.TypeErasure;
 using System.Text;
+using System.Threading;
 
 namespace Microsoft.Boogie.SMTLib
 {
   public abstract class SMTLibProcessTheoremProver : ProverInterface
   {
     protected SMTLibSolver Process;
+
+    // Set by Close. A check that was given up on can still be running, and must not start a solver for this prover.
+    protected volatile bool closed;
+
+    protected void ThrowIfClosed()
+    {
+      if (closed)
+      {
+        Interlocked.Exchange(ref Process, null)?.Close();
+        throw new ProverDiedException();
+      }
+    }
+
     protected SMTLibOptions libOptions;
     protected SMTLibProverContext ctx;
     protected VCExpressionGenerator gen;
