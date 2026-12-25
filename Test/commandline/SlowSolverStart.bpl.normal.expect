@@ -1,0 +1,5 @@
+SlowSolverStart.bpl(17,3): Error: this assertion could not be proved
+Execution trace:
+    SlowSolverStart.bpl(17,3): anon0
+
+Boogie program verifier finished with 2 verified, 1 error

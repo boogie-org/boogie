@@ -166,11 +166,7 @@ namespace VC
         run.Implementation.GetTimeLimit(options);
       var beginCheckTask = split.BeginCheck(run.OutputWriter, checker, callback, mvInfo, timeout,
         Implementation.GetResourceLimit(options), cancellationToken);
-      if (timeout != 0)
-      {
-        beginCheckTask = beginCheckTask.WaitAsync(TimeSpan.FromSeconds(timeout), cancellationToken);
-      }
-      await beginCheckTask;
+      await checker.WaitForStart(beginCheckTask, timeout, cancellationToken);
     }
 
     private Implementation Implementation => run.Implementation;
