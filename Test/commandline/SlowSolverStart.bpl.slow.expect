@@ -1,0 +1,6 @@
+SlowSolverStart.bpl(9,26): Verification of 'Slow' timed out after 1 seconds
+SlowSolverStart.bpl(17,3): Error: this assertion could not be proved
+Execution trace:
+    SlowSolverStart.bpl(17,3): anon0
+
+Boogie program verifier finished with 1 verified, 1 error, 1 time out

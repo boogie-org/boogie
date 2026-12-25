@@ -195,7 +195,7 @@ namespace Microsoft.Boogie.SMTLib
       if (queryAxioms == null && 0 < common.Length)
       {
         var c = common.ToString();
-        Process.Send(c);
+        Process?.Send(c); // null if the prover was closed during the reset
         if (currentLogFile != null)
         {
           currentLogFile.WriteLine(c);
@@ -910,19 +910,34 @@ namespace Microsoft.Boogie.SMTLib
       }
     }
 
+    private readonly object processLock = new();
+    private bool closed;
+
     protected void SetupProcess()
     {
-      Process?.Close();
-      Process = libOptions.CreateSolver(libOptions, options);
+      lock (processLock)
+      {
+        // A Reset that waits for a closed solver takes it for a crashed one, but nothing would close a new solver.
+        if (closed)
+        {
+          throw new ProverDiedException();
+        }
+        Process?.Close();
+        Process = libOptions.CreateSolver(libOptions, options);
 
-      Process.ErrorHandler += HandleProverError;
+        Process.ErrorHandler += HandleProverError;
+      }
     }
 
     public override void Close()
     {
       base.Close();
-      Process?.Close();
-      Process = null;
+      lock (processLock)
+      {
+        closed = true;
+        Process?.Close();
+        Process = null;
+      }
       CloseLogFile();
     }
   }

@@ -70,12 +70,61 @@ namespace Microsoft.Boogie
     {
       Contract.Requires(IsIdle);
 
+      checkStarted = false;
       status = CheckerStatus.Ready;
+    }
+
+    // Whether BeginCheck has got past resetting the prover. Guarded by the lock on this.
+    private bool checkStarted;
+
+    /// <summary>
+    /// Waits for <paramref name="start"/>, which calls <see cref="BeginCheck"/>, for at most
+    /// <paramref name="timeout"/> seconds (0 means no limit). If the check hasn't started by then,
+    /// for example because the solver is slow to answer, its outcome is a timeout. The checker is
+    /// then closed, because <paramref name="start"/> may still be using it, and the check never starts.
+    /// </summary>
+    public async Task WaitForStart(Task start, uint timeout, CancellationToken cancellationToken)
+    {
+      if (timeout != 0)
+      {
+        var limit = TimeSpan.FromSeconds(timeout);
+        try
+        {
+          await start.WaitAsync(limit, cancellationToken);
+          return;
+        }
+        catch (TimeoutException)
+        {
+          lock (this)
+          {
+            if (!checkStarted && !start.IsCompleted)
+            {
+              Close();
+              outcome = SolverOutcome.TimeOut;
+              outputExn = null;
+              hasOutput = true;
+              proverRunTime = limit;
+              ProverStart = DateTime.UtcNow - limit;
+              ProverTask = Task.CompletedTask;
+              return;
+            }
+          }
+        }
+      }
+
+      await start;
     }
 
     public async Task GoBackToIdle()
     {
-      Contract.Requires(IsBusy);
+      Contract.Requires(IsBusy || IsClosed);
+
+      if (IsClosed)
+      {
+        // The check didn't start in time.
+        Pool.ReleaseCheckerPoolSemaphore();
+        return;
+      }
 
       status = CheckerStatus.Idle;
       try {
@@ -227,8 +276,11 @@ namespace Microsoft.Boogie
     /// </summary>
     public void Close()
     {
+      lock (this)
+      {
+        status = CheckerStatus.Closed;
+      }
       thmProver.Close();
-      status = CheckerStatus.Closed;
     }
 
     /// <summary>
@@ -278,7 +330,8 @@ namespace Microsoft.Boogie
 
     public int GetProverResourceCount()
     {
-      return thmProver.GetRCount();
+      // If the check didn't start in time, the prover has the count of an earlier check.
+      return IsClosed ? 0 : thmProver.GetRCount();
     }
 
 
@@ -337,14 +390,29 @@ namespace Microsoft.Boogie
       Contract.Requires(descriptiveName != null);
       Contract.Requires(vc != null);
       Contract.Requires(handler != null);
-      Contract.Requires(IsReady);
+      Contract.Requires(IsReady || IsClosed);
 
-      status = CheckerStatus.Busy;
-      hasOutput = false;
-      outputExn = null;
-      this.handler = handler;
+      lock (this)
+      {
+        if (IsClosed)
+        {
+          return;
+        }
+        status = CheckerStatus.Busy;
+        hasOutput = false;
+        outputExn = null;
+        this.handler = handler;
+      }
 
       await thmProver.Reset(gen, queryAxioms);
+      lock (this)
+      {
+        if (IsClosed)
+        {
+          return;
+        }
+        checkStarted = true;
+      }
       SetTimeout(timeout);
       SetRlimit(rlimit);
 
@@ -355,7 +423,7 @@ namespace Microsoft.Boogie
 
     public SolverOutcome ReadOutcome()
     {
-      Contract.Requires(IsBusy);
+      Contract.Requires(IsBusy || IsClosed);
       Contract.Requires(HasOutput);
       Contract.EnsuresOnThrow<UnexpectedProverOutputException>(true);
 
