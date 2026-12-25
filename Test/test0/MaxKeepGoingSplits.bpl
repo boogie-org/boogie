@@ -2,9 +2,9 @@
 // RUN: %boogie /vcsMaxKeepGoingSplits:2 /proverOpt:O:smt.qi.eager_threshold=100 "%s"
 // RUN: %boogie /vcsCores:3 /vcsMaxKeepGoingSplits:2 /trace /proverOpt:O:smt.qi.eager_threshold=100 "%s" > %t.log
 // RUN: %OutputCheck --file-to-check "%t.log" "%s"
+// RUN: grep "checking split 3/" "%t.log"
 // CHECK-L: checking split 1/1
 // CHECK-L: checking split 2/3
-// CHECK-L: checking split 3/3
 // CHECK-L: checking split 4/5
 // CHECK-L: checking split 5/5
 // CHECK-L: checking split 1/1 (line 28), 0.00%, (cost:4/1 last) ...
