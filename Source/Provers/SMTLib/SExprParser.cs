@@ -1,9 +1,8 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using System.Threading;
-using System.Threading.Channels;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
 
@@ -13,7 +12,10 @@ public class SExprParser
 {
   private int linePos;
   private string currLine;
-  private readonly Channel<string> sexpLines = Channel.CreateUnbounded<string>();
+  // Not a Channel: up to .NET 10, a read from one can resume on the thread pool instead of the reader's scheduler on
+  // ARM64 (dotnet/runtime#126373).
+  private readonly ConcurrentQueue<string> sexpLines = new();
+  private readonly SemaphoreSlim linesAvailable = new(0);
 
   public event Action<string> ErrorHandler;
 
@@ -21,12 +23,13 @@ public class SExprParser
 
   public void AddLine(string line)
   {
-    sexpLines.Writer.TryWrite(line);
+    sexpLines.Enqueue(line);
+    linesAvailable.Release();
   }
 
   public void EndInput()
   {
-    sexpLines.Writer.TryWrite(null);
+    AddLine(null);
   }
 
   async Task<string> ReadLine()
@@ -36,7 +39,8 @@ public class SExprParser
       return null;
     }
 
-    var line = await sexpLines.Reader.ReadAsync();
+    await linesAvailable.WaitAsync();
+    sexpLines.TryDequeue(out var line);
     if (line == null)
     {
       EndOfInput = true;
@@ -147,8 +151,9 @@ public class SExprParser
     ErrorHandler?.Invoke(msg);
   }
 
-  public async IAsyncEnumerable<SExpr> ParseSExprs(bool top)
+  public async Task<List<SExpr>> ParseSExprs(bool top)
   {
+    var exprs = new List<SExpr>();
     while (true)
     {
       var c = await SkipWs();
@@ -187,7 +192,7 @@ public class SExprParser
           id = await ParseId();
         }
 
-        var args = await ParseSExprs(false).ToListAsync();
+        var args = await ParseSExprs(false);
 
         c = await SkipWs();
         if (c == ')')
@@ -199,12 +204,12 @@ public class SExprParser
           ParseError("unclosed '(" + id + "'");
         }
 
-        yield return new SExpr(id, args);
+        exprs.Add(new SExpr(id, args));
       }
       else
       {
         id = await ParseId();
-        yield return new SExpr(id);
+        exprs.Add(new SExpr(id));
       }
 
       if (top)
@@ -212,5 +217,7 @@ public class SExprParser
         break;
       }
     }
+
+    return exprs;
   }
 }

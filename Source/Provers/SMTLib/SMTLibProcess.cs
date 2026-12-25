@@ -57,13 +57,11 @@ namespace Microsoft.Boogie.SMTLib
         solver = new Process();
         solver.StartInfo = psi;
         solver.EnableRaisingEvents = true;
-        solver.ErrorDataReceived += SolverErrorDataReceived;
-        solver.OutputDataReceived += SolverOutputDataReceived;
         solver.Exited += SolverExited;
         solver.Start();
         toProver = solver.StandardInput;
-        solver.BeginErrorReadLine();
-        solver.BeginOutputReadLine();
+        ReadLines(solver.StandardOutput, SolverOutputReceived, "OUT", sexpParser.EndInput);
+        ReadLines(solver.StandardError, SolverErrorReceived, "ERR");
       }
       catch (System.ComponentModel.Win32Exception e)
       {
@@ -210,7 +208,7 @@ namespace Microsoft.Boogie.SMTLib
       }
 
       while (true) {
-        var exprs = await sexpParser.ParseSExprs(true).ToListAsync();
+        var exprs = await sexpParser.ParseSExprs(true);
         Contract.Assert(exprs.Count <= 1);
         if (exprs.Count == 0) {
           if (sexpParser.EndOfInput) {
@@ -305,7 +303,32 @@ namespace Microsoft.Boogie.SMTLib
       DisposeProver();
     }
 
-    public override event Action<string> ErrorHandler;
+    private Action<string> errorHandler;
+    // The error reader starts with the solver, before anyone can subscribe, so what it reads first waits here.
+    private readonly List<string> unheardErrors = new();
+
+    public override event Action<string> ErrorHandler
+    {
+      add
+      {
+        List<string> unheard;
+        lock (unheardErrors)
+        {
+          errorHandler += value;
+          unheard = new List<string>(unheardErrors);
+          unheardErrors.Clear();
+        }
+
+        unheard.ForEach(value);
+      }
+      remove
+      {
+        lock (unheardErrors)
+        {
+          errorHandler -= value;
+        }
+      }
+    }
 
     private void HandleError(string msg)
     {
@@ -314,7 +337,18 @@ namespace Microsoft.Boogie.SMTLib
         Console.WriteLine("[SMT-ERR-{0}] Handling error: {1}", smtProcessId, msg);
       }
 
-      ErrorHandler?.Invoke(msg);
+      Action<string> handler;
+      lock (unheardErrors)
+      {
+        handler = errorHandler;
+        if (handler == null)
+        {
+          unheardErrors.Add(msg);
+          return;
+        }
+      }
+
+      handler(msg);
     }
 
     public override void AddErrorHandler(Action<string> handler)
@@ -334,35 +368,61 @@ namespace Microsoft.Boogie.SMTLib
       }
     }
 
-    void SolverOutputDataReceived(object sender, DataReceivedEventArgs e)
+    /// <summary>
+    /// Reads the stream on a thread of its own: Process.BeginOutputReadLine, BeginErrorReadLine and asynchronous reads
+    /// all need the thread pool, which may be too busy to pass on the solver's answers or to drain its pipes before
+    /// they fill up. Nothing disposes these streams, so a read can only fail with an IOException.
+    /// </summary>
+    private void ReadLines(StreamReader stream, Action<string> handleLine, string streamName, Action handleEnd = null)
     {
-        if (e.Data == null)
+      new Thread(() =>
+      {
+        while (true)
         {
-          sexpParser.EndInput();
-          return;
+          string line;
+          try
+          {
+            line = stream.ReadLine();
+          }
+          catch (IOException)
+          {
+            break;
+          }
+
+          if (line == null)
+          {
+            break;
+          }
+
+          handleLine(line);
         }
 
-        if (options.Verbosity >= 2 || (options.Verbosity >= 1 && !e.Data.StartsWith("(:name ")))
-        {
-          Console.WriteLine("[SMT-OUT-{0}] {1}", smtProcessId, e.Data);
-        }
-
-        sexpParser.AddLine(e.Data);
+        handleEnd?.Invoke();
+      })
+      {
+        IsBackground = true,
+        Name = $"SMT-{streamName}-{smtProcessId} reader"
+      }.Start();
     }
 
-    void SolverErrorDataReceived(object sender, DataReceivedEventArgs e)
+    void SolverOutputReceived(string line)
     {
-      if (e.Data == null)
+      if (options.Verbosity >= 2 || (options.Verbosity >= 1 && !line.StartsWith("(:name ")))
       {
-        return;
+        Console.WriteLine("[SMT-OUT-{0}] {1}", smtProcessId, line);
       }
 
+      sexpParser.AddLine(line);
+    }
+
+    void SolverErrorReceived(string line)
+    {
       if (options.Verbosity >= 1)
       {
-        Console.WriteLine("[SMT-ERR-{0}] {1}", smtProcessId, e.Data);
+        Console.WriteLine("[SMT-ERR-{0}] {1}", smtProcessId, line);
       }
 
-      HandleError(e.Data);
+      HandleError(line);
     }
 
     #endregion
