@@ -1,5 +1,3 @@
-low-rlimit.bpl(5,5): Error: this assertion could not be proved
-Execution trace:
-    low-rlimit.bpl(5,5): anon0
+low-rlimit.bpl(6,11): Verification out of resource (P)
 
-Boogie program verifier finished with 0 verified, 1 error
+Boogie program verifier finished with 0 verified, 0 errors, 1 out of resource

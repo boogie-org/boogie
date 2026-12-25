@@ -139,7 +139,7 @@ namespace VC
 
       // Examine split.LastChance only if necessary since its calculation
       // may be expensive for a large procedure
-      if (proverFailed && !split.LastChance)
+      if (proverFailed && !(KeepGoing && split.LastChance))
       {
         await SplitOrReportProverFailure(split, callback, cancellationToken);
       }
@@ -216,7 +216,7 @@ namespace VC
 
       if (proverFailed)
       {
-        HandleProverFailure(split, checker, callback, result);
+        HandleProverFailure(split, checker, callback);
       }
 
       return proverFailed;
@@ -282,10 +282,9 @@ namespace VC
       }
     }
 
-    private void HandleProverFailure(Split split, Checker checker, VerifierCallback callback,
-      VerificationRunResult verificationRunResult)
+    private void HandleProverFailure(Split split, Checker checker, VerifierCallback callback)
     {
-      if (split.LastChance)
+      if (KeepGoing && split.LastChance)
       {
         string msg = "some timeout";
         if (split.reporter is { resourceExceededMessage: { } })
@@ -296,11 +295,6 @@ namespace VC
         var cex = split.ToCounterexample(checker.TheoremProver.Context);
         callback.OnCounterexample(cex, msg);
         split.Counterexamples.Add(cex);
-        // Update one last time the result with the dummy counter-example to indicate the position of the timeout
-        var result = verificationRunResult with
-        {
-          CounterExamples = split.Counterexamples
-        };
         vcOutcome = VcOutcome.Errors;
       }
     }
