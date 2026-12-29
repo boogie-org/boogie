@@ -1,0 +1,18 @@
+CallWhere.bpl(13,3): Error: a precondition for this call could not be proved
+CallWhere.bpl(8,3): Related location: this is the precondition that could not be proved
+Execution trace:
+    CallWhere.bpl(13,3): anon0
+CallWhere.bpl(33,3): Error: this assertion could not be proved
+Execution trace:
+    CallWhere.bpl(31,3): anon0
+CallWhere.bpl(45,3): Error: this assertion could not be proved
+Execution trace:
+    CallWhere.bpl(43,3): anon0
+CallWhere.bpl(55,3): Error: this assertion could not be proved
+Execution trace:
+    CallWhere.bpl(52,5): anon0
+CallWhere.bpl(65,3): Error: this assertion could not be proved
+Execution trace:
+    CallWhere.bpl(63,3): anon0
+
+Boogie program verifier finished with 1 verified, 5 errors

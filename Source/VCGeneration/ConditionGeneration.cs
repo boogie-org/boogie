@@ -1310,16 +1310,9 @@ namespace VC
       {
         this.preHavocIncarnationMap = null; // we do not need to remember the previous incarnations
 
-        // account for any where clauses among the local variables
-        foreach (Variable v in st.Locals)
-        {
-          Contract.Assert(v != null);
-          Expr w = v.TypedIdent.WhereExpr;
-          if (w != null)
-          {
-            passiveCmds.Add(new AssumeCmd(v.tok, w));
-          }
-        }
+        // Do not assume the where clauses of the local variables here: they hold only once the variables get
+        // their values.  The locals with where clauses are the temporaries for the out-parameters of a call.
+        // The havoc after the call's precondition checks assumes those clauses, in the state after the call.
 
         // do the sub-commands
         foreach (Cmd s in st.Cmds)
