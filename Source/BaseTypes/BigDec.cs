@@ -151,7 +151,7 @@ namespace Microsoft.BaseTypes
     [Pure]
     public override int GetHashCode()
     {
-      return this.mantissa.GetHashCode() * 13 + this.exponent.GetHashCode();
+      return DeterministicHash.Of(this.mantissa) * 13 + this.exponent.GetHashCode();
     }
 
     [Pure]

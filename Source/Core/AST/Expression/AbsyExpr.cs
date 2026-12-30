@@ -715,12 +715,15 @@ namespace Microsoft.Boogie
 
   public class LiteralExpr : Expr
   {
+    /// <summary>
+    /// Must be the same in every process, as the hash codes of all values but strings are.
+    /// </summary>
     public override int ContentHash
     {
       get
       {
         if (Val is string stringValue) {
-          return stringValue.GetDeterministicHashCode();
+          return DeterministicHash.Of(stringValue);
         }
         return Val.GetHashCode();
       }
@@ -1702,7 +1705,7 @@ namespace Microsoft.Boogie
   [ContractClass(typeof(IAppliableContracts))]
   public interface IAppliable
   {
-    public virtual int ContentHash => FunctionName.GetDeterministicHashCode();
+    public virtual int ContentHash => DeterministicHash.Of(FunctionName);
     
     string FunctionName { get; }
 

@@ -63,7 +63,7 @@ namespace Microsoft.BaseTypes
     [Pure]
     public override int GetHashCode()
     {
-      return val.GetHashCode();
+      return DeterministicHash.Of(val);
     }
 
     [Pure]

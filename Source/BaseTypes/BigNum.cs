@@ -141,7 +141,7 @@ namespace Microsoft.BaseTypes
     [Pure]
     public override int GetHashCode()
     {
-      return this.val.GetHashCode();
+      return DeterministicHash.Of(this.val);
     }
 
     [Pure]
