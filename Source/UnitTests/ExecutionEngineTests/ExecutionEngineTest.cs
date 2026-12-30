@@ -199,6 +199,73 @@ procedure Second(y: int)
     Assert.AreEqual(SolverOutcome.Valid, verificationResult2.Outcome);
   }
 
+  // The join after the if is merged with the implicit else branch only once the edge from the branch that assumes
+  // false is pruned.
+  [TestCase(false, @"
+procedure P(x: int)
+{
+  if (x > 0) {
+    assume false;
+  }
+  assert x <= 0;
+}")]
+  // Pruning removes the only use of y, and then dead variable elimination removes y and its where clause. The return
+  // gives the join after the if a single predecessor either way, so that only the where clause differs.
+  [TestCase(false, @"
+procedure P(x: int)
+{
+  var y: int where y > 0;
+  if (x > 0) {
+    assume false;
+    if (*) {
+      y := 1;
+    }
+    return;
+  }
+  assert x <= 0;
+}")]
+  // Modifies inference sees the assignment to g only before pruning.
+  [TestCase(true, @"
+var g: int;
+procedure {:verify false} Callee()
+{
+  assume false;
+  if (*) {
+    g := 1;
+  }
+}
+procedure Caller()
+{
+  call Callee();
+  assert g == old(g);
+}")]
+  // ProcessProgram prunes an implementation named after a CIVL primitive, as Move is, though the CIVL type check skips
+  // it.
+  [TestCase(false, @"
+procedure Move(x: int)
+{
+  if (x > 0) {
+    assume false;
+  }
+  assert x <= 0;
+}")]
+  public async Task GetVerificationTasksSendsTheQueryOfProcessProgram(bool inferModifies, string programString) {
+    CommandLineOptions Options() {
+      var options = CommandLineOptions.FromArguments(TextWriter.Null);
+      options.InferModifies = inferModifies;
+      options.EmitDebugInformation = false; // The two name a VC differently, as P and P_split0.
+      return options;
+    }
+    var processProgramLog = await GetProverLogs.GetProverLogForProgram(Options(), programString);
+    var verificationTaskLog = await GetProverLogs.GetProverLogForProgram(Options(), programString,
+      async (engine, program) => {
+        foreach (var task in await engine.GetVerificationTasks(program)) {
+          await task.TryRun()!.ToTask();
+        }
+      });
+    Assert.AreEqual(processProgramLog, verificationTaskLog);
+  }
+
   [Test]
   public async Task VerifyProceduresConcurrently()
   {
