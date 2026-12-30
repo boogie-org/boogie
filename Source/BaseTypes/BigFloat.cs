@@ -893,7 +893,8 @@ namespace Microsoft.BaseTypes
     [Pure] public override bool Equals(object obj) => obj is BigFloat bigFloat && this == bigFloat;
 
     [Pure] public override int GetHashCode() =>
-      HashCode.Combine(significand, exponent, signBit, SignificandSize, ExponentSize);
+      DeterministicHash.Combine(DeterministicHash.Of(significand), DeterministicHash.Of(exponent), signBit ? 1 : 0,
+        SignificandSize, ExponentSize);
 
     #endregion
 
