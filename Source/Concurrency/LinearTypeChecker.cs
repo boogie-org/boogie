@@ -412,7 +412,6 @@ namespace Microsoft.Boogie
 
       enclosingProc = node.Proc;
       
-      node.PruneUnreachableBlocks(civlTypeChecker.Options);
       node.ComputePredecessorsForBlocks();
       GraphUtil.Graph<Block> graph = Program.GraphFromImpl(node);
       graph.ComputeLoops();

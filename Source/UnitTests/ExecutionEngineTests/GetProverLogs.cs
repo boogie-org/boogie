@@ -10,14 +10,16 @@ namespace ExecutionEngineTests;
 
 public static class GetProverLogs
 {
-  public static async Task<string> GetProverLogForProgram(ExecutionEngineOptions options, string procedure)
+  public static async Task<string> GetProverLogForProgram(ExecutionEngineOptions options, string procedure,
+    Func<ExecutionEngine, Program, Task> verify = null)
   {
-    var logs = await GetProverLogsForProgram(options, procedure).ToListAsync();
+    var logs = await GetProverLogsForProgram(options, procedure, verify).ToListAsync();
     Assert.AreEqual(1, logs.Count);
     return logs[0];
   }
     
-  public static async IAsyncEnumerable<string> GetProverLogsForProgram(ExecutionEngineOptions options, string procedure1)
+  public static async IAsyncEnumerable<string> GetProverLogsForProgram(ExecutionEngineOptions options, string procedure1,
+    Func<ExecutionEngine, Program, Task> verify = null)
   {
     string directory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
     using (var engine = ExecutionEngine.CreateWithoutSharedCache(options)) {
@@ -31,7 +33,8 @@ public static class GetProverLogs
       var temp1 = directory + "/proverLog";
       engine.Options.ProverLogFilePath = temp1;
       engine.Options.ProverOptions.Add("SOLVER=noop");
-      var success1 = await engine.ProcessProgram(Console.Out, program1, "1");
+      verify ??= (e, p) => e.ProcessProgram(Console.Out, p, "1");
+      await verify(engine, program1);
     }
     foreach (var proverFile in Directory.GetFiles(directory)) {
       yield return await File.ReadAllTextAsync(proverFile);

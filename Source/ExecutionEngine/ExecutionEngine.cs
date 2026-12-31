@@ -264,6 +264,14 @@ namespace Microsoft.Boogie
     {
       UnusedVarEliminator.Eliminate(program);
     }
+
+    public void PruneUnreachableBlocks(Program program)
+    {
+      foreach (var implementation in program.Implementations)
+      {
+        implementation.PruneUnreachableBlocks(Options);
+      }
+    }
     
     public void PrintBplFile(string filename, Program program, 
       bool allowPrintDesugaring, bool setTokens = true,
@@ -488,6 +496,9 @@ namespace Microsoft.Boogie
       }
 
       civlTypeChecker = new CivlTypeChecker(Options, program);
+      // Between the CIVL type checker's layer collection, which still sees unreachable assertions, and its type check,
+      // which relies on pruning. GetVerificationTasks prunes at the matching point.
+      PruneUnreachableBlocks(program);
       civlTypeChecker.TypeCheck();
       if (civlTypeChecker.checkingContext.ErrorCount != 0)
       {
@@ -828,8 +839,11 @@ namespace Microsoft.Boogie
         throw new ArgumentException($"Boogie program had {typeErrors} type errors:\n{GetErrorsString()}");
       }
 
-      EliminateDeadVariables(program);
       CollectModifies(program);
+      // Where ResolveAndTypecheck prunes for ProcessProgram, so that both infer the same modifies clauses, eliminate the
+      // same variables and coalesce the same blocks.
+      PruneUnreachableBlocks(program);
+      EliminateDeadVariables(program);
       CoalesceBlocks(program);
       Inline(program);
 

@@ -1,0 +1,6 @@
+unreachable-assertion-layer.bpl(14,3): Error: an assertion for this call could not be proved
+unreachable-assertion-layer.bpl(8,1): Related location: this is the assertion that could not be proved
+Execution trace:
+    unreachable-assertion-layer.bpl(14,3): anon0
+
+Boogie program verifier finished with 2 verified, 1 error
