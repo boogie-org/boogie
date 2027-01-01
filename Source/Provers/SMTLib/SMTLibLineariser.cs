@@ -170,7 +170,8 @@ namespace Microsoft.Boogie.SMTLib
           t.Emit(stream);
         }
 
-        sb.Append(buffer.ToString());
+        // The model parser ends a name at a space or parenthesis
+        sb.Append(buffer.ToString().Replace(' ', '_').Replace('(', '_').Replace(')', '_'));
       }
     }
 
