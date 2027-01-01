@@ -211,9 +211,10 @@ namespace Microsoft.Boogie.SMTLib
       {
         return "(RegEx String)";
       }
-      else if (t.IsSeq)
+      else if (t.IsCtor && t.AsCtor.GetBuiltin() is { } builtin)
       {
-        return "(Seq " + TypeToString(t.AsCtor.Arguments[0]) + ")";
+        var arguments = t.AsCtor.Arguments.Select(TypeToString).ToList();
+        return arguments.Count == 0 ? builtin : "(" + builtin + " " + string.Join(" ", arguments) + ")";
       }
       else
       {
@@ -248,7 +249,11 @@ namespace Microsoft.Boogie.SMTLib
         retVal = (f as ICarriesAttributes).FindStringAttribute("builtin");
       }
 
-      if (retVal != null && !LibOptions.UseArrayTheory && SMTLibOpLineariser.ArrayOps.Contains(retVal))
+      // Without the array theory, Boogie's maps are not SMT-LIB arrays, but a builtin type can be one. MapEq and MapIte
+      // take their element type from a map type, though.
+      if (retVal != null && !LibOptions.UseArrayTheory && SMTLibOpLineariser.ArrayOps.Contains(retVal) &&
+          (retVal is "MapEq" or "MapIte" || f.OutParams[0].TypedIdent.Type is not { IsCtor: true } result ||
+           result.AsCtor.GetBuiltin() == null))
       {
         retVal = null;
       }

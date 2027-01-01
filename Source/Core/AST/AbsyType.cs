@@ -228,11 +228,6 @@ namespace Microsoft.Boogie
       get { return false; }
     }
 
-    public virtual bool IsSeq
-    {
-      get { return false; }
-    }
-    
     public virtual bool IsVariable
     {
       get { return false; }
@@ -3511,13 +3506,8 @@ namespace Microsoft.Boogie
       return Decl is DatatypeTypeCtorDecl;
     }
 
-    public override bool IsSeq
-    {
-      get { return GetBuiltin() == "Seq"; }
-    }
-
-    // This attribute is used to tell Boogie that this type is built into SMT-LIB and should
-    // be represented using the provided string (and also does not need to be explicitly declared).
+    // This attribute is used to tell Boogie that this type is built into SMT-LIB and should be represented using the
+    // provided string, applied to its type arguments (and also does not need to be explicitly declared).
     public string GetBuiltin()
     {
       return (this.Decl as ICarriesAttributes).FindStringAttribute("builtin");
