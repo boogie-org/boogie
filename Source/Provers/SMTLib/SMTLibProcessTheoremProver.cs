@@ -171,9 +171,12 @@ namespace Microsoft.Boogie.SMTLib
     private void FindDependentTypes(Type type, List<DatatypeTypeCtorDecl> dependentTypes)
     {
       DeclCollector.TypeToStringReg(type);
-      if (type.IsSeq)
+      if (type.IsCtor && type.AsCtor.GetBuiltin() != null)
       {
-        FindDependentTypes(type.AsCtor.Arguments[0], dependentTypes);
+        foreach (var argument in type.AsCtor.Arguments)
+        {
+          FindDependentTypes(argument, dependentTypes);
+        }
       }
       MapType mapType = type as MapType;
       if (mapType != null)

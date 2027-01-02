@@ -337,11 +337,15 @@ namespace Microsoft.Boogie.SMTLib
       CtorType ctorType = type as CtorType;
       if (ctorType != null)
       {
-        // Check if this is a built-in type.  If so, no declaration is needed.
+        // A built-in type needs no declaration, but its type arguments may
         string decl = ctorType.GetBuiltin();
         if (decl != null)
         {
           KnownTypes.Add(type);
+          foreach (var argument in ctorType.Arguments)
+          {
+            RegisterType(argument);
+          }
           return;
         }
 

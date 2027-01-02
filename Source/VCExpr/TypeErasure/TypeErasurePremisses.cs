@@ -583,9 +583,8 @@ namespace Microsoft.Boogie.TypeErasure
 
       // Create `(= (type var) ...)` premises for each U-type argument
       var typePremisses =
-        boundVarExprs
-          .Where(e => e.Type.Equals(U))
-          .Select((e, i) => Gen.Eq(TypeOf(e), Type2Term(originalInTypes[i], bindings.TypeVariableBindings)))
+        typedInputVars
+          .Select(v => GenVarTypeAxiom(bindings.VCExprVarBindings[v], v.Type, bindings.TypeVariableBindings))
           .Aggregate(VCExpressionGenerator.True, (e1, e2) => Gen.AndSimp(e1, e2));
       VCExpr conclusionWithPremisses =
           AddTypePremisses(typeVarBindings, typePremisses, true, conclusion);

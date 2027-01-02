@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Linq;
 using Microsoft.Boogie.VCExprAST;
 
 // different classes for erasing complex types in VCExprs, replacing them
@@ -178,10 +179,12 @@ namespace Microsoft.Boogie.TypeErasure
       Contract.Requires(type != null);
       if (!TypeCasts.TryGetValue(type, out var res))
       {
+        // The model parser ends a name at a space or parenthesis
+        var name = type.ToString().Replace(' ', '_').Replace('(', '_').Replace(')', '_');
         Function
-          castToU = HelperFuns.BoogieFunction(type.ToString() + "_2_U", type, U);
+          castToU = HelperFuns.BoogieFunction(name + "_2_U", type, U);
         Function
-          castFromU = HelperFuns.BoogieFunction("U_2_" + type.ToString(), U, type);
+          castFromU = HelperFuns.BoogieFunction("U_2_" + name, U, type);
 
         AddTypeAxiom(GenLeftInverseAxiom(castToU, castFromU, 0));
         AddTypeAxiom(GenReverseCastAxiom(castToU, castFromU));
@@ -295,11 +298,14 @@ namespace Microsoft.Boogie.TypeErasure
       }
     }
 
+    // A builtin type is kept only if its type arguments are: under :p, no premise could say which types the U values in
+    // a sort like (Array Int U) have
     [Pure]
     public override bool UnchangedType(Type type)
     {
       return type.IsInt || type.IsReal || type.IsBool || type.IsBv || type.IsFloat || type.IsRMode || type.IsString ||
-             type.IsRegEx;
+             type.IsRegEx ||
+             type.IsCtor && type.AsCtor.GetBuiltin() != null && type.AsCtor.Arguments.All(UnchangedType);
     }
 
     public override VCExpr Cast(VCExpr expr, Type toType)

@@ -1,0 +1,5 @@
+BuiltinSorts.bpl(35,3): Error: this assertion could not be proved
+Execution trace:
+    BuiltinSorts.bpl(35,3): anon0
+
+Boogie program verifier finished with 2 verified, 1 error
